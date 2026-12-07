@@ -6,7 +6,8 @@ const { getDashboard } = require('../services/dashboard');
 const router = express.Router();
 
 router.get('/', managerOnly, ah(async (req, res) => {
-  const data = await getDashboard(db);
+  const range = req.query.range === '12' ? 12 : 6;
+  const data = await getDashboard(db, { range });
   res.render('dashboard', { title: 'Dashboard', d: data });
 }));
 

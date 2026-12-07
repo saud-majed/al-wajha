@@ -1,16 +1,42 @@
 <%- include('partials/header') %>
 <%
-  const maxRev = Math.max(1, ...d.revenueByMonth.map((m) => m.total));
-  // Round the axis top up to a "nice" number so gridlines read cleanly.
-  const step = Math.pow(10, Math.floor(Math.log10(maxRev)));
-  const revTop = Math.ceil(maxRev / step) * step;
-  const kfmt = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n)));
+  // ---- small chart helpers (server-rendered, no JS library) ----
+  const kfmt = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'K' : String(Math.round(n)));
+  const niceTop = (max) => { if (max <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(max))); const m = max / p; return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p; };
+  const num = (n) => Number(n).toLocaleString('en-US');
+  // Sparkline: 2px line, 10% area wash, end dot in the brand colour (current period).
+  const spark = (vals, label) => {
+    const w = 120, h = 36, pad = 4;
+    const max = Math.max(...vals, 1), min = Math.min(...vals, 0);
+    const x = (i) => pad + (i * (w - 2 * pad)) / Math.max(1, vals.length - 1);
+    const y = (v) => h - pad - ((v - min) / (max - min || 1)) * (h - 2 * pad);
+    const pts = vals.map((v, i) => `${x(i).toFixed(1)},${y(v).toFixed(1)}`).join(' ');
+    const last = vals.length - 1;
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img" aria-label="${label}">`
+      + `<polygon class="spark-area" points="${x(0).toFixed(1)},${h - pad} ${pts} ${x(last).toFixed(1)},${h - pad}"/>`
+      + `<polyline class="spark-line" points="${pts}"/>`
+      + `<circle class="spark-dot" cx="${x(last).toFixed(1)}" cy="${y(vals[last]).toFixed(1)}" r="4"/></svg>`;
+  };
+  // Delta chip: arrow + signed % + period. Colour depends on whether "up" is good for that metric.
+  const deltaChip = (pct, upIsGood = true) => {
+    if (pct === null || !isFinite(pct)) return `<span class="delta flat">${t('No data last month')}</span>`;
+    const dir = Math.abs(pct) < 0.5 ? 'flat' : pct > 0 ? 'up' : 'down';
+    const good = dir === 'flat' ? 'flat' : ((dir === 'up') === upIsGood ? 'good' : 'bad');
+    const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '■';
+    return `<span class="delta ${good}"><b>${arrow} ${pct > 0 ? '+' : ''}${pct.toFixed(Math.abs(pct) < 10 ? 1 : 0)}%</b> ${t('vs last month')}</span>`;
+  };
+  const heatStep = (p) => (p <= 0 ? 0 : p <= 25 ? 1 : p <= 50 ? 2 : p <= 75 ? 3 : 4);
+
+  const revMax = Math.max(0, ...d.revenueByMonth.map((m) => m.total));
+  const revTop = niceTop(revMax);
   const maxStatus = Math.max(1, ...d.statusCounts.map((s) => s.n));
+  const maxTop = Math.max(1, ...d.topEquipment.map((e) => e.revenue));
+  const monthLabel = (m) => monthName(m.slice(5)) + (d.range === 12 ? ' ' + m.slice(2, 4) : '');
 %>
 <div class="page-head">
   <div>
     <h1><%= t('Manager dashboard') %></h1>
-    <div class="sub"><%= t('Live from the database · today is {date}', { date: fmtDate(d.today) }) %></div>
+    <div class="sub"><span class="live-dot" aria-hidden="true"></span><%= t('Live from the database · today is {date}', { date: fmtDate(d.today) }) %></div>
   </div>
   <div class="actions">
     <a class="btn secondary" href="/exports"><%- icon('exports') %><%= t('Exports') %></a>
@@ -18,114 +44,167 @@
   </div>
 </div>
 
-<div class="kpis">
-  <div class="kpi">
+<!-- KPI tiles: label · value · delta vs a named period · trend -->
+<section class="kpis" aria-label="<%= t('Key figures') %>">
+  <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Revenue this month') %></span><span class="chip"><%- icon('revenue') %></span></div>
-    <div class="value kpi-value"><%= money(d.revenueThisMonth) %></div>
-    <div class="sub"><%= t('Invoiced totals (excl. cancelled)') %></div>
-  </div>
-  <div class="kpi">
+    <div class="kpi-mid">
+      <div class="value kpi-value"><%= money(d.revenueThisMonth) %></div>
+      <%- spark(d.last6.map((m) => m.total), t('Revenue – last 6 months')) %>
+    </div>
+    <div class="sub"><%- deltaChip(d.revenueDelta, true) %></div>
+  </article>
+  <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Outstanding unpaid') %></span><span class="chip"><%- icon('invoices') %></span></div>
     <div class="value kpi-value"><%= money(d.outstanding) %></div>
-    <div class="sub"><a href="/invoices?status=Unpaid"><%= t('Unpaid') %></a> + <a href="/invoices?status=Partially%20paid"><%= t('Partially paid') %></a></div>
-  </div>
-  <div class="kpi">
+    <div class="meter collected" role="img" aria-label="<%= t('{p} of invoiced amounts collected', { p: pct(d.collectionRate) }) %>"><span style="width:<%= Math.min(100, d.collectionRate).toFixed(1) %>%"></span></div>
+    <div class="sub"><%= t('{p} of invoiced amounts collected', { p: pct(d.collectionRate) }) %> · <a href="/invoices?status=Unpaid"><%= t('{n} open invoices', { n: d.unpaidCount }) %></a></div>
+  </article>
+  <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Active bookings') %></span><span class="chip"><%- icon('bookings') %></span></div>
-    <div class="value kpi-value"><%= d.activeBookings %></div>
-    <div class="sub"><a href="/bookings?status=Confirmed"><%= t('Confirmed') %></a> + <a href="/bookings?status=Out"><%= t('Out') %></a></div>
-  </div>
-  <div class="kpi">
+    <div class="kpi-mid">
+      <div class="value kpi-value"><%= d.activeBookings %></div>
+      <%- spark(d.last6.map((m) => m.bookings), t('New bookings per month')) %>
+    </div>
+    <div class="sub"><%= t('{n} new this month', { n: d.bookingsThisMonth }) %> · <%- deltaChip(d.bookingsDelta, true) %></div>
+  </article>
+  <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Utilization today') %></span><span class="chip"><%- icon('gauge') %></span></div>
-    <div class="value kpi-value"><%= pct(d.utilization) %></div>
+    <div class="kpi-mid">
+      <div class="value kpi-value"><%= pct(d.utilization) %></div>
+      <%- spark(d.utilizationAhead.map((u) => u.pct), t('Equipment utilization – next 14 days')) %>
+    </div>
     <div class="meter" role="img" aria-label="<%= pct(d.utilization) %>"><span style="width:<%= Math.min(100, d.utilization).toFixed(1) %>%"></span></div>
-    <div class="sub"><%= t('{a} of {b} units reserved', { a: d.unitsOut.toLocaleString('en-US'), b: d.totalUnits.toLocaleString('en-US') }) %></div>
-  </div>
-  <div class="kpi">
+    <div class="sub"><%= t('{a} of {b} units reserved', { a: num(d.unitsOut), b: num(d.totalUnits) }) %></div>
+  </article>
+  <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Pending logistics tasks') %></span><span class="chip"><%- icon('tasks') %></span></div>
     <div class="value kpi-value"><%= d.pendingTasks %></div>
-    <div class="sub"><a href="/logistics"><%= t('Open task list') %></a></div>
-  </div>
-  <div class="kpi">
+    <div class="sub">
+      <% if (d.dueNow > 0) { %><span class="delta bad"><b>● <%= t('{n} due today or overdue', { n: d.dueNow }) %></b></span><% } else { %><span class="delta good"><b>✓ <%= t('Nothing due today') %></b></span><% } %>
+      · <a href="/logistics"><%= t('Open task list') %></a>
+    </div>
+  </article>
+  <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Deposits currently held') %></span><span class="chip"><%- icon('shield') %></span></div>
     <div class="value kpi-value"><%= money(d.depositsHeld) %></div>
-    <div class="sub"><%= t('Refundable to customers') %></div>
-  </div>
-</div>
+    <div class="sub"><%= t('{n} bookings · refundable to customers', { n: d.depositCount }) %></div>
+  </article>
+</section>
 
 <div class="dash-main">
   <div>
-    <div class="card">
+    <!-- Revenue: stacked columns, collected (Palm Green) + outstanding (Saffron) -->
+    <section class="card chart-card">
       <div class="card-head">
-        <h2><%- icon('revenue') %><%= t('Revenue – last 6 months') %></h2>
-        <a class="small" href="/invoices"><%= t('Invoices') %> →</a>
+        <div>
+          <h2><%- icon('revenue') %><%= t('Revenue by month') %></h2>
+          <div class="card-sub"><%= t('Invoiced totals by issue month (excl. cancelled). Hover or focus a column for details.') %></div>
+        </div>
+        <nav class="seg" aria-label="<%= t('Period') %>">
+          <a href="/dashboard?range=6" class="<%= d.range === 6 ? 'on' : '' %>"><%= t('6 months') %></a>
+          <a href="/dashboard?range=12" class="<%= d.range === 12 ? 'on' : '' %>"><%= t('12 months') %></a>
+        </nav>
       </div>
-      <div class="chart" role="img" aria-label="<%= t('Revenue – last 6 months') %>">
-        <div class="chart-plot">
-          <% [1, 0.5].forEach((f) => { %>
-            <div class="gridline" style="bottom:<%= f * 100 %>%"><span><%= kfmt(revTop * f) %></span></div>
+      <div class="legend" aria-hidden="true">
+        <span><i class="sw s1"></i><%= t('Collected') %></span>
+        <span><i class="sw s2"></i><%= t('Outstanding') %></span>
+      </div>
+      <div class="vchart" style="--n:<%= d.revenueByMonth.length %>">
+        <div class="vplot">
+          <% [1, 0.5, 0].forEach((f) => { %>
+            <div class="grid-h" style="bottom:<%= f * 100 %>%"><span><%= kfmt(revTop * f) %></span></div>
           <% }) %>
-          <% d.revenueByMonth.forEach((m, i) => { const h = (m.total / revTop) * 100; const last = i === d.revenueByMonth.length - 1; %>
-            <div class="bar-col">
-              <% if (last || m.total === maxRev) { %><div class="val"><%= kfmt(m.total) %></div><% } %>
-              <div class="bar <%= last ? 'current' : '' %>" style="height:<%= h.toFixed(1) %>%"></div>
-              <div class="tip"><%= monthName(m.month.slice(5)) %> <%= m.month.slice(0, 4) %>: <%= money(m.total) %></div>
+          <% d.revenueByMonth.forEach((m, i) => {
+               const last = i === d.revenueByMonth.length - 1;
+               const hc = (m.collected / revTop) * 100, ho = (m.outstanding / revTop) * 100;
+               const edge = i === 0 ? 'first' : (last ? 'last' : ''); %>
+            <div class="vcol <%= last ? 'is-current' : '' %> <%= edge %>" tabindex="0"
+                 aria-label="<%= monthName(m.month.slice(5)) %> <%= m.month.slice(0, 4) %>: <%= t('Total') %> <%= money(m.total) %>, <%= t('Collected') %> <%= money(m.collected) %>, <%= t('Outstanding') %> <%= money(m.outstanding) %>">
+              <% if (m.total > 0 && (last || m.total === revMax)) { %><div class="cap" style="bottom:<%= Math.min(100, hc + ho).toFixed(2) %>%"><%= kfmt(m.total) %></div><% } %>
+              <div class="vstack">
+                <% if (ho > 0) { %><span class="seg2" style="height:<%= ho.toFixed(2) %>%"></span><% } %>
+                <% if (hc > 0) { %><span class="seg1" style="height:<%= hc.toFixed(2) %>%"></span><% } %>
+              </div>
+              <div class="tip" role="tooltip">
+                <strong><%= monthName(m.month.slice(5)) %> <%= m.month.slice(0, 4) %></strong>
+                <div><i class="sw s1"></i><%= t('Collected') %> <b><%= money(m.collected) %></b></div>
+                <div><i class="sw s2"></i><%= t('Outstanding') %> <b><%= money(m.outstanding) %></b></div>
+                <div class="tip-total"><%= t('Total') %> <b><%= money(m.total) %></b> · <%= t('{n} invoices', { n: m.invoices }) %></div>
+              </div>
             </div>
           <% }) %>
         </div>
-        <div class="chart-x">
-          <% d.revenueByMonth.forEach((m, i) => { %><span class="<%= i === d.revenueByMonth.length - 1 ? 'today' : '' %>"><%= monthName(m.month.slice(5)) %></span><% }) %>
+        <div class="vaxis">
+          <% d.revenueByMonth.forEach((m, i) => { %><span class="<%= i === d.revenueByMonth.length - 1 ? 'today' : '' %>"><%= monthLabel(m.month) %></span><% }) %>
         </div>
-        <div class="chart-note"><%= t('Invoiced totals by issue month (excl. cancelled). Current month highlighted. Hover a bar for the exact amount.') %></div>
       </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head">
-        <h2><%- icon('gauge') %><%= t('Equipment utilization – next 14 days') %></h2>
-        <a class="small" href="/equipment"><%= t('Equipment') %> →</a>
-      </div>
-      <div class="chart" role="img" aria-label="<%= t('Equipment utilization – next 14 days') %>">
-        <div class="chart-plot dense">
-          <% [1, 0.5].forEach((f) => { %>
-            <div class="gridline" style="bottom:<%= f * 100 %>%"><span><%= f * 100 %>%</span></div>
-          <% }) %>
-          <% d.utilizationAhead.forEach((u, i) => { %>
-            <div class="bar-col">
-              <div class="bar <%= i === 0 ? 'current' : '' %>" style="height:<%= Math.min(100, u.pct).toFixed(1) %>%"></div>
-              <div class="tip"><%= fmtDate(u.date) %>: <%= pct(u.pct) %> (<%= u.units %>)</div>
-            </div>
-          <% }) %>
-        </div>
-        <div class="chart-x dense">
-          <% d.utilizationAhead.forEach((u, i) => { %><span class="<%= i === 0 ? 'today' : '' %>"><%= u.date.slice(8) %></span><% }) %>
-        </div>
-        <div class="chart-note"><%= t('Share of all owned units reserved by Confirmed/Out bookings each day. Today highlighted.') %></div>
-      </div>
-    </div>
-
-    <div class="grid grid-2">
-      <div class="card">
-        <div class="card-head"><h2><%- icon('alert') %><%= t('Low availability this week') %></h2></div>
-        <p class="muted small" style="margin-top:-6px"><%= t('Items with under 20% free units on any day in the next 7 days.') %></p>
-        <% if (!d.lowStock.length) { %>
-          <p class="empty"><%= t('All items have at least 20% free units every day this week.') %></p>
-        <% } else { %>
+      <details class="data-table">
+        <summary><%= t('Show data table') %></summary>
         <div class="table-wrap"><table>
-          <thead><tr><th><%= t('Item') %></th><th><%= t('Tightest day') %></th><th class="num"><%= t('Free') %></th></tr></thead>
+          <thead><tr><th><%= t('Month') %></th><th class="num"><%= t('Invoices') %></th><th class="num"><%= t('Collected') %></th><th class="num"><%= t('Outstanding') %></th><th class="num"><%= t('Total') %></th></tr></thead>
           <tbody>
-          <% d.lowStock.forEach((r) => { %>
-            <tr>
-              <td><a href="/equipment?from=<%= r.date %>&to=<%= r.date %>"><%= r.name %></a><div class="muted small"><%= t(r.category) %></div></td>
-              <td class="nowrap"><%= fmtDate(r.date) %></td>
-              <td class="num"><span class="low"><%= r.minFree %></span> / <%= r.total_qty %><div class="small low"><%= pct(r.freePct) %></div></td>
-            </tr>
+          <% d.revenueByMonth.forEach((m) => { %>
+            <tr><td><%= monthName(m.month.slice(5)) %> <%= m.month.slice(0, 4) %></td><td class="num"><%= m.invoices %></td><td class="num"><%= money(m.collected) %></td><td class="num"><%= money(m.outstanding) %></td><td class="num"><strong><%= money(m.total) %></strong></td></tr>
           <% }) %>
           </tbody>
         </table></div>
-        <% } %>
-      </div>
+      </details>
+    </section>
 
-      <div class="card">
+    <!-- Utilization heatmap: categories × next 14 days, one hue light → dark -->
+    <section class="card chart-card">
+      <div class="card-head">
+        <div>
+          <h2><%- icon('gauge') %><%= t('Equipment utilization – next 14 days') %></h2>
+          <div class="card-sub"><%= t('Share of units reserved by Confirmed/Out bookings, per category and day.') %></div>
+        </div>
+        <a class="small" href="/equipment"><%= t('Equipment') %> →</a>
+      </div>
+      <div class="heat-wrap">
+        <div class="heat" style="--days:<%= d.utilizationAhead.length %>">
+          <div class="heat-corner"></div>
+          <% d.utilizationAhead.forEach((u, i) => { %><div class="heat-day <%= i === 0 ? 'today' : '' %>"><b><%= u.date.slice(8) %></b><small><%= i === 0 ? t('Today') : monthName(u.date.slice(5, 7)) %></small></div><% }) %>
+          <div class="heat-label total"><%= t('All equipment') %></div>
+          <% d.utilizationAhead.forEach((u, j) => { %>
+            <div class="heat-cell h<%= heatStep(u.pct) %> <%= j < 3 ? 'start' : (j > d.utilizationAhead.length - 5 ? 'end' : '') %>" tabindex="0" aria-label="<%= t('All equipment') %>, <%= fmtDate(u.date) %>: <%= pct(u.pct) %>"><span class="tip" role="tooltip"><strong><%= t('All equipment') %></strong><%= fmtDate(u.date) %> · <b><%= pct(u.pct) %></b> (<%= num(u.units) %>)</span></div>
+          <% }) %>
+          <% d.heat.forEach((h) => { %>
+            <div class="heat-label"><%= t(h.category) %></div>
+            <% h.days.forEach((u, j) => { %>
+              <div class="heat-cell h<%= heatStep(u.pct) %> <%= j < 3 ? 'start' : (j > h.days.length - 5 ? 'end' : '') %>" tabindex="0" aria-label="<%= t(h.category) %>, <%= fmtDate(u.date) %>: <%= pct(u.pct) %>"><span class="tip" role="tooltip"><strong><%= t(h.category) %></strong><%= fmtDate(u.date) %> · <b><%= pct(u.pct) %></b> (<%= num(u.units) %> / <%= num(h.units) %>)</span></div>
+            <% }) %>
+          <% }) %>
+        </div>
+      </div>
+      <div class="heat-scale" aria-hidden="true">
+        <span>0%</span><i class="h0"></i><i class="h1"></i><i class="h2"></i><i class="h3"></i><i class="h4"></i><span>100%</span>
+      </div>
+    </section>
+
+    <div class="grid grid-2">
+      <section class="card">
+        <div class="card-head"><h2><%- icon('equipment') %><%= t('Top equipment by revenue') %></h2></div>
+        <p class="card-sub" style="margin-top:-6px"><%= t('Rental lines on invoices issued in the chart period.') %></p>
+        <% if (!d.topEquipment.length) { %>
+          <p class="empty"><%= t('No invoiced rentals in this period.') %></p>
+        <% } else { %>
+        <ol class="rank">
+          <% d.topEquipment.forEach((e, i) => { %>
+            <li>
+              <span class="rank-n"><%= i + 1 %></span>
+              <span class="rank-body">
+                <span class="rank-row"><span class="rank-name"><%= e.name %></span><strong class="num"><%= money(e.revenue) %></strong></span>
+                <span class="rank-bar"><span style="width:<%= (e.revenue / maxTop * 100).toFixed(1) %>%"></span></span>
+                <span class="muted small"><%= t(e.category) %> · <%= t('{n} units rented', { n: num(e.units) }) %></span>
+              </span>
+            </li>
+          <% }) %>
+        </ol>
+        <% } %>
+      </section>
+
+      <section class="card">
         <div class="card-head"><h2><%- icon('bookings') %><%= t('Bookings by status') %></h2><a class="small" href="/bookings"><%= t('All bookings') %> →</a></div>
         <ul class="hbar-list">
           <% d.statusCounts.forEach((s) => { %>
@@ -136,12 +215,34 @@
             </li>
           <% }) %>
         </ul>
-      </div>
+      </section>
     </div>
+
+    <section class="card">
+      <div class="card-head"><h2><%- icon('alert') %><%= t('Low availability this week') %></h2></div>
+      <p class="card-sub" style="margin-top:-6px"><%= t('Items with under 20% free units on any day in the next 7 days.') %></p>
+      <% if (!d.lowStock.length) { %>
+        <p class="empty"><%= t('All items have at least 20% free units every day this week.') %></p>
+      <% } else { %>
+      <div class="table-wrap"><table>
+        <thead><tr><th><%= t('Item') %></th><th><%= t('Tightest day') %></th><th class="num"><%= t('Free') %></th><th style="width:30%"></th></tr></thead>
+        <tbody>
+        <% d.lowStock.forEach((r) => { %>
+          <tr>
+            <td><a href="/equipment?from=<%= r.date %>&to=<%= r.date %>"><%= r.name %></a><div class="muted small"><%= t(r.category) %></div></td>
+            <td class="nowrap"><%= fmtDate(r.date) %></td>
+            <td class="num"><span class="low"><%= r.minFree %></span> / <%= r.total_qty %></td>
+            <td><div class="meter is-low"><span style="width:<%= Math.max(2, r.freePct).toFixed(1) %>%"></span></div><span class="low-flag"><%- icon('alert') %><%= t('Low') %> · <%= pct(r.freePct) %></span></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+      <% } %>
+    </section>
   </div>
 
   <aside class="aside">
-    <div class="card">
+    <section class="card">
       <div class="card-head"><h2><%- icon('truck') %><%= t("Today's agenda") %></h2><a class="small" href="/logistics"><%= t('Logistics') %> →</a></div>
       <% if (!d.agenda.length) { %>
         <p class="empty"><%= t('No deliveries or pickups due today or tomorrow.') %></p>
@@ -160,9 +261,9 @@
         <% }) %>
       </ul>
       <% } %>
-    </div>
+    </section>
 
-    <div class="card">
+    <section class="card">
       <div class="card-head"><h2><%- icon('calendar') %><%= t('Latest bookings') %></h2></div>
       <ul class="agenda">
         <% d.latest.forEach((b) => { %>
@@ -176,7 +277,7 @@
           </li>
         <% }) %>
       </ul>
-    </div>
+    </section>
   </aside>
 </div>
 <%- include('partials/footer') %>

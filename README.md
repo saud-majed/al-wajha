@@ -71,7 +71,14 @@ There is a sidebar with grouped navigation, and on small screens it collapses be
 - **Invoice:** the amounts and a payment form.
 - **Customer and import pages:** the customer's details, or the CSV file rules.
 
-The dashboard has six KPI cards, a 6-month revenue chart, a 14-day utilization chart, bookings by status, and the low-availability list.
+The dashboard has six KPI tiles, each with its value, a change vs last month and a small trend line. Below them:
+- a **revenue by month** chart with stacked collected and outstanding amounts, a 6/12-month switch and a data table;
+- an **equipment utilization heatmap** of categories × the next 14 days;
+- **top equipment by revenue**;
+- bookings by status;
+- the low-availability list.
+
+Every chart has hover/keyboard tooltips and is built in plain HTML/CSS/SVG, with no chart library.
 
 ## Brand
 
