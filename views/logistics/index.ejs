@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+<h1>Logistics tasks</h1>
+<div class="filters">
+  <% statuses.forEach(s => { %><a href="/logistics?status=<%= s %>" class="<%= status === s ? 'active' : '' %>"><%= s %></a><% }) %>
+  <a href="/logistics?status=all" class="<%= !status ? 'active' : '' %>">All</a>
+</div>
+<p class="muted small">Tasks are created automatically when a booking is confirmed. Completing a Delivery task marks the booking Out; Pickup is completed via “Mark returned” on the booking (damage check + deposit).</p>
+<datalist id="staff-list"><% staff.forEach(s => { %><option value="<%= s.full_name %>"><% }) %><option value="Majed"><option value="Faisal"><option value="Ahmed"></datalist>
+<div class="table-wrap"><table>
+  <thead><tr><th>Date</th><th>Task</th><th>Booking</th><th>Customer / location</th><th>Assigned staff</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  <% tasks.forEach(t => { %>
+    <tr>
+      <td class="nowrap"><strong><%= fmtDate(t.scheduled_date) %></strong></td>
+      <td><%= t.type %></td>
+      <td><a href="/bookings/<%= t.booking_id %>"><%= bookingNo(t.booking_id) %></a><div><%- badge(t.booking_status) %></div></td>
+      <td><bdi><%= t.customer_name %></bdi> · <span class="small"><%= t.phone %></span><div class="muted small"><%= t.event_location %></div></td>
+      <td>
+        <% if (t.status === 'Pending') { %>
+        <form method="post" action="/logistics/<%= t.id %>/assign" class="inline-form">
+          <input type="text" name="assigned_staff" list="staff-list" value="<%= t.assigned_staff || '' %>" placeholder="Unassigned" style="width:140px">
+          <button class="btn secondary small" type="submit">Save</button>
+        </form>
+        <% } else { %><%= t.assigned_staff || '—' %><% } %>
+      </td>
+      <td><%- badge(t.status) %><% if (t.completed_at) { %><div class="muted small"><%= fmtDateTime(t.completed_at) %></div><% } %></td>
+      <td>
+        <% if (t.status === 'Pending' && t.type === 'Delivery & setup') { %>
+          <form method="post" action="/logistics/<%= t.id %>/done"><button class="btn small" type="submit">Delivered ✓</button></form>
+        <% } else if (t.status === 'Pending') { %>
+          <a class="btn small secondary" href="/bookings/<%= t.booking_id %>#return">Return check →</a>
+        <% } %>
+      </td>
+    </tr>
+  <% }) %>
+  <% if (!tasks.length) { %><tr><td colspan="7" class="muted">No tasks.</td></tr><% } %>
+  </tbody>
+</table></div>
+<%- include('../partials/footer') %>

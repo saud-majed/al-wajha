@@ -1,0 +1,40 @@
+<%- include('../partials/header') %>
+<h1>Import equipment from CSV</h1>
+<div class="card">
+  <p>Upload a CSV file (UTF-8, comma-separated) with this header row:</p>
+  <p><code><%= headers.join(',') %></code></p>
+  <ul class="small">
+    <li><strong>category</strong> must be one of: <%= categories.join(', ') %></li>
+    <li><strong>total_qty</strong> whole number ≥ 1; <strong>daily_rate</strong> and <strong>deposit_per_unit</strong> numbers ≥ 0 (SAR)</li>
+    <li>Rows with a name that already exists are rejected. Valid rows are added, invalid rows are listed below with the reason.</li>
+  </ul>
+  <p><a href="/equipment/import/template.csv">Download a template CSV</a></p>
+  <% if (error) { %><div class="flash error"><%= error %></div><% } %>
+  <form method="post" action="/equipment/import" enctype="multipart/form-data" class="inline-form">
+    <input type="file" name="file" accept=".csv,text/csv" required>
+    <button class="btn" type="submit">Upload &amp; import</button>
+  </form>
+</div>
+
+<% if (result) { %>
+<div class="card">
+  <h2>Import summary – <%= result.filename %></h2>
+  <p><strong><%= result.total %></strong> data rows read ·
+     <span class="badge s-paid"><%= result.added.length %> added</span>
+     <span class="badge s-unpaid"><%= result.rejected.length %> rejected</span></p>
+  <% if (result.added.length) { %>
+    <h3>Added</h3>
+    <table><thead><tr><th>CSV line</th><th>Item</th><th class="num">Qty</th></tr></thead><tbody>
+    <% result.added.forEach(a => { %><tr><td><%= a.line %></td><td><%= a.name %></td><td class="num"><%= a.total_qty %></td></tr><% }) %>
+    </tbody></table>
+  <% } %>
+  <% if (result.rejected.length) { %>
+    <h3>Rejected</h3>
+    <table><thead><tr><th>CSV line</th><th>Item</th><th>Reason</th></tr></thead><tbody>
+    <% result.rejected.forEach(r => { %><tr><td><%= r.line %></td><td><%= r.name %></td><td class="field-error"><%= r.reasons.join(' ') %></td></tr><% }) %>
+    </tbody></table>
+  <% } %>
+  <p><a href="/equipment">Go to equipment list →</a></p>
+</div>
+<% } %>
+<%- include('../partials/footer') %>

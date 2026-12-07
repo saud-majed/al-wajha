@@ -1,0 +1,19 @@
+<%- include('../partials/header') %>
+<h1>Exports &amp; imports</h1>
+<div class="grid grid-2">
+  <div class="card">
+    <h2>CSV exports (open in Excel)</h2>
+    <p class="muted small">UTF-8 with BOM so Arabic customer names display correctly in Excel. Money columns are plain numbers so you can sum them.</p>
+    <ul>
+      <li><a href="/exports/invoices.csv">Invoices</a> – all invoices with VAT, paid, balance and deposit status</li>
+      <li><a href="/exports/bookings.csv">Bookings</a> – every booking with its items and status</li>
+      <li><a href="/exports/utilization.csv">Equipment utilization</a> – today and this month, per item</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>CSV import</h2>
+    <p>Add many equipment items at once from a spreadsheet, with row-by-row validation.</p>
+    <p><a class="btn secondary" href="/equipment/import">Import equipment →</a></p>
+  </div>
+</div>
+<%- include('../partials/footer') %>

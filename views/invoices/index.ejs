@@ -1,0 +1,31 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <h1>Invoices</h1>
+  <a class="btn secondary" href="/exports/invoices.csv">Export CSV</a>
+</div>
+<div class="filters">
+  <a href="/invoices" class="<%= !status ? 'active' : '' %>">All</a>
+  <% statuses.forEach(s => { %><a href="/invoices?status=<%= encodeURIComponent(s) %>" class="<%= status === s ? 'active' : '' %>"><%= s %></a><% }) %>
+</div>
+<div class="table-wrap"><table>
+  <thead><tr><th>Invoice</th><th>Booking</th><th>Customer</th><th>Issued</th><th class="num">Subtotal</th><th class="num">VAT</th><th class="num">Total</th><th class="num">Paid</th><th>Payment</th><th class="num">Deposit</th><th>Deposit status</th></tr></thead>
+  <tbody>
+  <% invoices.forEach(i => { %>
+    <tr style="<%= i.booking_status === 'Cancelled' ? 'opacity:.55' : '' %>">
+      <td><a href="/invoices/<%= i.id %>"><strong><%= invoiceNo(i.id) %></strong></a></td>
+      <td><a href="/bookings/<%= i.booking_id %>"><%= bookingNo(i.booking_id) %></a><div><%- badge(i.booking_status) %></div></td>
+      <td><a href="/customers/<%= i.customer_id %>"><bdi><%= i.customer_name %></bdi></a></td>
+      <td class="nowrap"><%= fmtDate(i.issue_date) %></td>
+      <td class="num"><%= money(i.subtotal) %></td>
+      <td class="num"><%= money(i.vat_amount) %></td>
+      <td class="num"><strong><%= money(i.total) %></strong></td>
+      <td class="num"><%= money(i.amount_paid) %></td>
+      <td><%- badge(i.payment_status) %></td>
+      <td class="num"><%= money(i.deposit_amount) %></td>
+      <td><%- badge(i.deposit_status) %></td>
+    </tr>
+  <% }) %>
+  </tbody>
+  <tfoot><tr><td colspan="6">Totals (excluding cancelled bookings)</td><td class="num"><%= money(totals.total) %></td><td class="num"><%= money(totals.paid) %></td><td colspan="3">Balance: <%= money(totals.total - totals.paid) %></td></tr></tfoot>
+</table></div>
+<%- include('../partials/footer') %>

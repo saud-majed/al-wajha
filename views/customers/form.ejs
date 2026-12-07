@@ -1,0 +1,27 @@
+<%- include('../partials/header') %>
+<h1><%= title %></h1>
+<div class="card" style="max-width:720px">
+  <% if (Object.keys(errors).length) { %><div class="flash error">Please fix the highlighted fields.</div><% } %>
+  <form method="post" action="<%= action %>" class="stack" novalidate>
+    <% const field = (name, label, type, extra) => { %>
+      <div class="<%= errors[name] ? 'has-error' : '' %>">
+        <label for="<%= name %>"><%= label %></label>
+        <input type="<%= type %>" id="<%= name %>" name="<%= name %>" value="<%= c[name] || '' %>" <%- extra || '' %>>
+        <% if (errors[name]) { %><div class="field-error"><%= errors[name] %></div><% } %>
+      </div>
+    <% } %>
+    <% field('name', 'Full name / organization name *', 'text', 'dir="auto" required') %>
+    <% field('company', 'Company (optional)', 'text', 'dir="auto"') %>
+    <div class="form-row">
+      <div><% field('phone', 'Mobile phone * (05XXXXXXXX)', 'tel', 'placeholder="0551234567" maxlength="12" required') %></div>
+      <div><% field('email', 'Email *', 'email', 'required') %></div>
+    </div>
+    <% field('city', 'City *', 'text', 'required') %>
+    <% if (typeof c.id === 'undefined') { %><input type="hidden" name="return_to" value="<%= typeof returnTo !== 'undefined' ? returnTo : '' %>"><% } %>
+    <p class="actions">
+      <button class="btn" type="submit">Save customer</button>
+      <a class="btn secondary" href="<%= c.id ? '/customers/' + c.id : '/customers' %>">Cancel</a>
+    </p>
+  </form>
+</div>
+<%- include('../partials/footer') %>

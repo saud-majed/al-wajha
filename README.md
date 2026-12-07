@@ -1,0 +1,146 @@
+# Al-Wajha Event Rentals – integrated ERP mini-app
+
+**MIS 354 – ERP · "From Silos to Systems"**
+
+Al-Wajha Event Rentals is a fictional Riyadh business that rents chairs, tables, tents, LED screens, sound, lighting, stages and AC units for weddings, conferences, exhibitions and corporate events. It used to run on WhatsApp, an Excel sheet and a paper notebook. That meant double bookings, retyped invoices, forgotten deposits and no view of utilization.
+
+This app replaces those silos with **one shared database** and **event chains**: one user action updates several modules automatically, inside one database transaction.
+
+| Module | What it holds |
+|---|---|
+| Customers | name, company, phone (05XXXXXXXX), email, city |
+| Equipment | category, total qty, daily rate, deposit per unit, condition, **live availability** |
+| Bookings | customer, event, dates, status (Confirmed → Out → Returned → Closed / Cancelled), items |
+| Invoices | subtotal, VAT 15%, damage, total, paid, payment status, deposit and deposit status |
+| Logistics | Delivery & setup / Pickup tasks, assigned staff, status |
+| Notifications | WhatsApp messages to customers (Queued / Sent) with a wa.me link |
+| Dashboard | live KPIs for the manager |
+
+## The event chains
+
+**Confirm booking** (one form, one transaction; source: `src/services/chain.js` → `confirmBooking`):
+
+1. Checks availability of every item for the chosen dates and rejects the booking if units are short.
+2. Saves the booking and its items, which reserves the equipment.
+3. Creates the invoice: qty × daily rate × days, plus 15% VAT, plus a deposit of qty × deposit per unit.
+4. Creates two logistics tasks: Delivery & setup on the start date, Pickup on the end date.
+5. Queues a WhatsApp confirmation for the customer.
+
+**Mark returned** sets the status to Returned and releases the equipment. It also marks the Pickup task Done and records the damage amount:
+- Damage of 0: the deposit is **Refunded**.
+- Damage above 0: the damage is added to the invoice, paid from the deposit (status **Deducted**), and the rest of the deposit is refunded.
+
+Either way, the customer gets a notification.
+
+Other chained actions:
+- **Mark out:** booking goes Out, Delivery task Done, notification queued. Marking a Delivery task Done on the Logistics page runs the same chain.
+- **Record payment:** updates the invoice and payment status, and queues a receipt notification.
+- **Cancel:** releases the equipment, cancels open tasks, refunds the deposit and queues a notification.
+- **Close:** only allowed when the booking is Returned and the invoice is fully paid.
+
+The seed data is generated **through the same chain functions**, so it is always consistent. See [docs/integration-map.md](docs/integration-map.md) and [docs/data-model.md](docs/data-model.md).
+
+## Accounts (seeded)
+
+| Username | Password (default) | Role |
+|---|---|---|
+| instructor | `Instructor@354` | manager |
+| manager | `Manager@354` | manager |
+| staff | `Staff@354` | staff |
+
+Passwords are hashed with bcrypt. You can override them with `SEED_INSTRUCTOR_PASSWORD`, `SEED_MANAGER_PASSWORD` and `SEED_STAFF_PASSWORD` before seeding.
+
+- **Manager:** everything, including the dashboard, invoices and payments, equipment prices, CSV export and import, and users.
+- **Staff:** customers, creating bookings, logistics, mark out / returned, and notifications. Manager pages are hidden from the menu **and** return HTTP 403 on the server.
+
+## Tech
+
+Node.js, Express, EJS (server-rendered) and plain CSS. Data goes through Knex: **PostgreSQL when `DATABASE_URL` is set**, otherwise a local **SQLite** file (`data/alwajha.sqlite3`). Both use the same migration and seed. Logins use express-session, with sessions stored in the database, and bcrypt.
+
+## Run locally
+
+Requirements: Node.js 18+ (tested on Node 26) and npm.
+
+```bash
+npm install
+cp .env.example .env        # Windows PowerShell: Copy-Item .env.example .env
+npm run reset               # create tables + load demo data
+npm start                   # http://localhost:3000
+```
+
+| Script | What it does |
+|---|---|
+| `npm start` | starts the server (also runs pending migrations; seeds automatically if the DB is empty) |
+| `npm run migrate` | apply migrations |
+| `npm run seed` | wipe data and load the demo data again |
+| `npm run reset` | roll back all migrations, migrate, seed (clean slate) |
+| `npm run dev` | start with auto-restart on file changes |
+
+Demo dates are relative to the day you seed, so run `npm run reset` again before a presentation to get fresh "this week" numbers.
+
+## Put it on GitHub
+
+```bash
+git add -A
+git commit -m "Al-Wajha Event Rentals ERP"
+git branch -M main
+git remote add origin https://github.com/<your-user>/al-wajha-event-rentals.git
+git push -u origin main
+```
+
+## Import into Replit from GitHub
+
+1. Go to replit.com, click **Create App**, choose **Import from GitHub**, and pick the repository. Replit reads the `.replit` file (`run = "npm start"`, Node.js and PostgreSQL modules).
+2. **Add a database:** open the **Database** tool and create a PostgreSQL database. Replit then sets the `DATABASE_URL` secret automatically.
+3. **Set Secrets** (the padlock "Secrets" tool):
+   - `SESSION_SECRET`: a long random string (required)
+   - optional: `SEED_INSTRUCTOR_PASSWORD`, `SEED_MANAGER_PASSWORD`, `SEED_STAFF_PASSWORD`, `APP_TIMEZONE` (default `Asia/Riyadh`)
+   - only if your Postgres needs it and the URL has no `sslmode`: `DATABASE_SSL=true`
+4. Open the **Shell** and run:
+   ```bash
+   npm install
+   npm run migrate
+   npm run seed
+   ```
+   (`npm run reset` does both. `npm start` also migrates, and seeds automatically if the database is empty.)
+5. Click **Run**. The app listens on `process.env.PORT || 3000` on host `0.0.0.0`.
+6. **Login inside the Replit preview:** the preview is an iframe, so on Replit the cookie is set to `SameSite=None; Secure` automatically (detected through `REPL_ID`). If login still does not stick, open the app in a new browser tab using the "open in new tab" icon.
+
+## Deploy on Replit
+
+1. Click **Deploy**, then **Autoscale** (or Reserved VM). The build and run commands come from `.replit` (`npm start`).
+2. In the deployment settings, make sure the same secrets exist (`SESSION_SECRET`, `DATABASE_URL`). Sessions are stored in Postgres, so they work across instances.
+3. Deploy, then open the `.replit.app` URL and log in as `instructor`.
+
+## Project structure
+
+```
+src/
+  server.js            start-up: migrate, auto-seed if empty, listen
+  app.js               express setup, sessions, routes
+  db.js                shared Knex instance (pg or sqlite)
+  services/chain.js    THE EVENT CHAINS (confirm, out, return, cancel, pay, close)
+  services/availability.js  per-day availability, low-stock
+  services/dashboard.js     live KPIs
+  routes/              one router per module
+  utils/               dates, money format, phone/WhatsApp, CSV
+migrations/            schema (one migration)
+seeds/                 demo data built through the chain functions
+views/                 EJS pages
+samples/               CSV with good and bad rows for the import test
+docs/                  data model + integration map
+TESTS.md               manual test cases
+```
+
+## CSV
+
+- **Exports** (manager, Exports menu): invoices, bookings, equipment utilization. They are UTF-8 with a BOM, so Arabic names open correctly in Excel. Phones are written as `+966 5x xxx xxxx` so Excel keeps them as text.
+- **Import** (manager, Equipment, Import CSV): header `name,category,total_qty,daily_rate,deposit_per_unit,condition_notes`. Every row is validated, and you get a summary of the rows added and rejected. Try `samples/equipment-import-with-bad-rows.csv` (3 good rows, 3 bad).
+
+## Notes and limitations (course project)
+
+- Payments are recorded by hand. There is no payment gateway.
+- WhatsApp sending uses `wa.me` links, which open WhatsApp with the message pre-filled. There is no WhatsApp Business API.
+- Booking days are inclusive: 12 to 13 December is 2 rental days.
+- The app has no CSRF tokens. Cookies are `SameSite=Lax` locally. Add CSRF protection before any real use.
+- All data is synthetic. Emails use `example.com`.

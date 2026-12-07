@@ -1,0 +1,7 @@
+<%- include('partials/header') %>
+<div class="card">
+  <h1>403 – Access denied</h1>
+  <p>Your role (<strong><%= currentUser ? currentUser.role : 'guest' %></strong>) is not allowed to open this page. Dashboard, invoices, revenue figures, price editing, exports and user management are for managers only.</p>
+  <p><a class="btn secondary" href="/">Back to start</a></p>
+</div>
+<%- include('partials/footer') %>

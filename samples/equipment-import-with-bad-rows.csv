@@ -1,0 +1,7 @@
+name,category,total_qty,daily_rate,deposit_per_unit,condition_notes
+Gold Charger Plate,Tables,300,3,10,Set of 1
+Fog Machine 1500W,Lighting,4,250,600,Includes 1L fluid
+Outdoor Patio Heater,Climate,15,180,500,Gas cylinder not included
+Red Carpet Runner 10m,Other,-5,120,200,Negative quantity - should be rejected
+Banquet Chair (Gold Chiavari),Seating,100,12,20,Duplicate of an existing item - should be rejected
+Photo Booth Kit,Photography,2,900,3000,Unknown category - should be rejected

@@ -1,0 +1,44 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <h1><bdi><%= c.name %></bdi></h1>
+  <div class="actions">
+    <a class="btn" href="/bookings/new?customer_id=<%= c.id %>">+ New booking</a>
+    <a class="btn secondary" href="/customers/<%= c.id %>/edit">Edit</a>
+  </div>
+</div>
+<div class="card">
+  <dl class="facts">
+    <dt>Company</dt><dd><%= c.company || '—' %></dd>
+    <dt>Phone</dt><dd><%= c.phone %> <a class="small" target="_blank" rel="noopener" href="https://wa.me/966<%= c.phone.slice(1) %>">WhatsApp</a></dd>
+    <dt>Email</dt><dd><%= c.email %></dd>
+    <dt>City</dt><dd><%= c.city %></dd>
+    <dt>Customer since</dt><dd><%= fmtDateTime(c.created_at) %></dd>
+  </dl>
+</div>
+<div class="card">
+  <h2>Bookings</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Booking</th><th>Event</th><th>Dates</th><th>Status</th><% if (isManager) { %><th class="num">Total</th><th>Payment</th><% } %></tr></thead>
+    <tbody>
+    <% bookings.forEach(b => { %>
+      <tr>
+        <td><a href="/bookings/<%= b.id %>"><%= bookingNo(b.id) %></a></td>
+        <td><%= b.event_type %><div class="muted small"><%= b.event_location %></div></td>
+        <td class="nowrap small"><%= fmtDate(b.start_date) %> → <%= fmtDate(b.end_date) %></td>
+        <td><%- badge(b.status) %></td>
+        <% if (isManager) { %><td class="num"><%= money(b.total) %></td><td><%- badge(b.payment_status) %></td><% } %>
+      </tr>
+    <% }) %>
+    <% if (!bookings.length) { %><tr><td colspan="6" class="muted">No bookings yet.</td></tr><% } %>
+    </tbody>
+  </table></div>
+</div>
+<div class="card">
+  <h2>Recent notifications</h2>
+  <% notifications.forEach(n => { %>
+    <p><%- badge(n.status) %> <span class="muted small"><%= fmtDateTime(n.created_at) %></span><br><span class="msg"><%= n.message %></span></p>
+  <% }) %>
+  <% if (!notifications.length) { %><p class="muted">None.</p><% } %>
+  <p><a href="/notifications">Go to Notifications module →</a></p>
+</div>
+<%- include('../partials/footer') %>

@@ -1,0 +1,55 @@
+<%- include('../partials/header') %>
+<% const balance = Math.round((invoice.total - invoice.amount_paid) * 100) / 100; %>
+<div class="page-head">
+  <h1>Invoice <%= invoiceNo(invoice.id) %> <%- badge(invoice.payment_status) %></h1>
+  <a class="btn secondary" href="/bookings/<%= invoice.booking_id %>">Booking <%= bookingNo(invoice.booking_id) %> →</a>
+</div>
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Bill to</h2>
+    <dl class="facts">
+      <dt>Customer</dt><dd><a href="/customers/<%= invoice.customer_id %>"><bdi><%= invoice.customer_name %></bdi></a></dd>
+      <% if (invoice.company) { %><dt>Company</dt><dd><%= invoice.company %></dd><% } %>
+      <dt>Phone</dt><dd><%= invoice.phone %></dd>
+      <dt>Email</dt><dd><%= invoice.email %></dd>
+      <dt>Event</dt><dd><%= invoice.event_type %> · <%= fmtDate(invoice.start_date) %> → <%= fmtDate(invoice.end_date) %></dd>
+      <dt>Booking status</dt><dd><%- badge(invoice.booking_status) %></dd>
+      <dt>Issued</dt><dd><%= fmtDate(invoice.issue_date) %></dd>
+    </dl>
+  </div>
+  <div class="card">
+    <h2>Amounts</h2>
+    <dl class="facts">
+      <dt>Subtotal</dt><dd><%= money(invoice.subtotal) %></dd>
+      <dt>VAT 15%</dt><dd><%= money(invoice.vat_amount) %></dd>
+      <dt>Damage charge</dt><dd><%= money(invoice.damage_amount) %></dd>
+      <dt>Total</dt><dd><strong><%= money(invoice.total) %></strong></dd>
+      <dt>Amount paid</dt><dd><%= money(invoice.amount_paid) %></dd>
+      <dt>Balance due</dt><dd><strong><%= money(balance) %></strong></dd>
+      <dt>Deposit</dt><dd><%= money(invoice.deposit_amount) %> <%- badge(invoice.deposit_status) %></dd>
+    </dl>
+  </div>
+</div>
+<div class="card">
+  <h2>Lines</h2>
+  <table><thead><tr><th>Item</th><th class="num">Qty</th><th class="num">Days</th><th class="num">Rate</th><th class="num">Line total</th></tr></thead><tbody>
+  <% items.forEach(i => { %><tr><td><%= i.name %></td><td class="num"><%= i.qty %></td><td class="num"><%= i.days %></td><td class="num"><%= money(i.daily_rate) %></td><td class="num"><%= money(i.line_total) %></td></tr><% }) %>
+  </tbody></table>
+</div>
+<div class="card">
+  <h2>Payments</h2>
+  <table><thead><tr><th>Date</th><th>Method</th><th>Note</th><th class="num">Amount</th></tr></thead><tbody>
+  <% payments.forEach(p => { %><tr><td class="small"><%= fmtDateTime(p.paid_at) %></td><td><%= p.method %></td><td class="small"><%= p.note || '' %></td><td class="num"><%= money(p.amount) %></td></tr><% }) %>
+  <% if (!payments.length) { %><tr><td colspan="4" class="muted">No payments yet.</td></tr><% } %>
+  </tbody></table>
+  <% if (balance > 0 && invoice.booking_status !== 'Cancelled') { %>
+  <h3>Record payment</h3>
+  <form method="post" action="/invoices/<%= invoice.id %>/payments" class="inline-form" novalidate>
+    <label>Amount (SAR) <input type="number" name="amount" step="0.01" min="0.01" max="<%= balance %>" value="<%= balance.toFixed(2) %>" style="width:140px"></label>
+    <label>Method <select name="method"><% methods.forEach(m => { %><option><%= m %></option><% }) %></select></label>
+    <label>Note <input type="text" name="note" maxlength="200"></label>
+    <button class="btn" type="submit">Record payment</button>
+  </form>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

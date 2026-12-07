@@ -1,0 +1,60 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <h1>Manager dashboard</h1>
+  <div class="actions">
+    <span class="muted small">Live from the database · today is <%= fmtDate(d.today) %></span>
+    <a class="btn" href="/bookings/new">+ New booking</a>
+  </div>
+</div>
+
+<div class="kpis">
+  <div class="kpi"><div class="label">Revenue this month</div><div class="value"><%= money(d.revenueThisMonth) %></div><div class="sub">Invoiced totals (excl. cancelled)</div></div>
+  <div class="kpi" style="border-left-color:#b42318"><div class="label">Outstanding unpaid</div><div class="value"><%= money(d.outstanding) %></div><div class="sub"><a href="/invoices?status=Unpaid">Unpaid</a> + <a href="/invoices?status=Partially%20paid">partially paid</a></div></div>
+  <div class="kpi" style="border-left-color:#1e40af"><div class="label">Active bookings</div><div class="value"><%= d.activeBookings %></div><div class="sub"><a href="/bookings?status=Confirmed">Confirmed</a> + <a href="/bookings?status=Out">Out</a></div></div>
+  <div class="kpi" style="border-left-color:#c8963e"><div class="label">Utilization today</div><div class="value"><%= pct(d.utilization) %></div><div class="sub"><%= d.unitsOut.toLocaleString('en-US') %> of <%= d.totalUnits.toLocaleString('en-US') %> units reserved</div></div>
+  <div class="kpi" style="border-left-color:#92400e"><div class="label">Pending logistics tasks</div><div class="value"><%= d.pendingTasks %></div><div class="sub"><a href="/logistics">Open task list</a></div></div>
+  <div class="kpi" style="border-left-color:#075985"><div class="label">Deposits currently held</div><div class="value"><%= money(d.depositsHeld) %></div><div class="sub">Refundable to customers</div></div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <h2>Low availability this week</h2>
+    <p class="muted small">Items with under 20% free units on any day from <%= fmtDate(d.today) %> to the next 6 days.</p>
+    <% if (!d.lowStock.length) { %>
+      <p>All items have at least 20% free units every day this week.</p>
+    <% } else { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Item</th><th>Tightest day</th><th class="num">Free / total</th><th class="num">Free %</th></tr></thead>
+      <tbody>
+      <% d.lowStock.forEach(r => { %>
+        <tr>
+          <td><a href="/equipment?from=<%= r.date %>&to=<%= r.date %>"><%= r.name %></a><div class="muted small"><%= r.category %></div></td>
+          <td class="nowrap"><%= fmtDate(r.date) %></td>
+          <td class="num"><%= r.minFree %> / <%= r.total_qty %></td>
+          <td class="num low"><%= pct(r.freePct) %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+    <% } %>
+  </div>
+
+  <div class="card">
+    <h2>Latest bookings</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Booking</th><th>Customer</th><th>Dates</th><th>Status</th><th class="num">Total</th></tr></thead>
+      <tbody>
+      <% d.latest.forEach(b => { %>
+        <tr>
+          <td><a href="/bookings/<%= b.id %>"><%= bookingNo(b.id) %></a><div class="muted small"><%= b.event_type %></div></td>
+          <td><a href="/customers/<%= b.customer_id %>"><bdi><%= b.customer_name %></bdi></a></td>
+          <td class="nowrap small"><%= fmtDate(b.start_date) %><br>→ <%= fmtDate(b.end_date) %></td>
+          <td><%- badge(b.status) %></td>
+          <td class="num"><%= money(b.total) %></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table></div>
+  </div>
+</div>
+<%- include('partials/footer') %>

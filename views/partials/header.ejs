@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= title %> · Al-Wajha Event Rentals</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="inner">
+    <a class="brand" href="/">Al-Wajha <span>Event Rentals</span></a>
+    <% if (currentUser) {
+         const links = [];
+         if (isManager) links.push(['/dashboard', 'Dashboard']);
+         links.push(['/customers', 'Customers'], ['/equipment', 'Equipment'], ['/bookings', 'Bookings']);
+         if (isManager) links.push(['/invoices', 'Invoices']);
+         links.push(['/logistics', 'Logistics'], ['/notifications', 'Notifications']);
+         if (isManager) links.push(['/exports', 'Exports'], ['/users', 'Users']);
+    %>
+    <nav class="nav">
+      <% links.forEach(([href, label]) => { %>
+        <a href="<%= href %>" class="<%= path.startsWith(href) ? 'active' : '' %>"><%= label %></a>
+      <% }) %>
+    </nav>
+    <div class="userbox">
+      <span><%= currentUser.full_name %></span>
+      <span class="role <%= currentUser.role %>"><%= currentUser.role %></span>
+      <form method="post" action="/logout"><button class="linkbtn" type="submit">Log out</button></form>
+    </div>
+    <% } %>
+  </div>
+</header>
+<main>
+<% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.msg %></div><% } %>

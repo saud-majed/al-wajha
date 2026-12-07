@@ -1,0 +1,39 @@
+<%- include('../partials/header') %>
+<div class="page-head">
+  <h1>Equipment &amp; availability</h1>
+  <% if (isManager) { %>
+  <div class="actions">
+    <a class="btn" href="/equipment/new">+ New item</a>
+    <a class="btn secondary" href="/equipment/import">Import CSV</a>
+  </div>
+  <% } %>
+</div>
+<form class="inline-form card" method="get" action="/equipment">
+  <strong>Check availability:</strong>
+  <label>From <input type="date" name="from" value="<%= from %>"></label>
+  <label>To <input type="date" name="to" value="<%= to %>"></label>
+  <button class="btn secondary" type="submit">Check</button>
+  <span class="muted small">Available = total − units in Confirmed/Out bookings (peak day in range).</span>
+</form>
+<% if (rangeError) { %><div class="flash error"><%= rangeError %></div><% } %>
+<p class="muted small">Showing <%= fmtDate(from) %><%= to !== from ? ' → ' + fmtDate(to) : '' %>.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th>Item</th><th>Category</th><th class="num">Total</th><th class="num">Reserved</th><th class="num">Available</th><th class="num">Daily rate</th><th class="num">Deposit / unit</th><th>Condition notes</th><% if (isManager) { %><th></th><% } %></tr></thead>
+  <tbody>
+  <% items.forEach(e => { const lowItem = e.total_qty > 0 && e.available / e.total_qty < 0.2; %>
+    <tr>
+      <td><%= e.name %></td>
+      <td><%= e.category %></td>
+      <td class="num"><%= e.total_qty %></td>
+      <td class="num"><%= e.reserved %></td>
+      <td class="num <%= lowItem ? 'low' : '' %>"><%= e.available %></td>
+      <td class="num"><%= money(e.daily_rate) %></td>
+      <td class="num"><%= money(e.deposit_per_unit) %></td>
+      <td class="small"><%= e.condition_notes || '' %></td>
+      <% if (isManager) { %><td><a href="/equipment/<%= e.id %>/edit">Edit</a></td><% } %>
+    </tr>
+  <% }) %>
+  </tbody>
+</table></div>
+<% if (!isManager) { %><p class="muted small">Prices are maintained by the manager.</p><% } %>
+<%- include('../partials/footer') %>
