@@ -1,108 +1,122 @@
 <%- include('../partials/header') %>
-<h1>New booking</h1>
-<div class="chain-note">
-  <strong>One click, five modules.</strong> “Confirm booking” checks availability, saves the booking and items,
-  creates the invoice (15% VAT + deposit), creates the Delivery &amp; Pickup tasks and queues a WhatsApp confirmation –
-  all in one database transaction. If anything fails, nothing is saved.
-</div>
-<% if (Object.keys(errors).length) { %>
-  <div class="flash error">
-    <% if (errors.items) { %><strong><%= errors.items %></strong><% } else { %>Please fix the highlighted fields.<% } %>
-    <% const itemMsgs = Object.keys(errors).filter(k => k.startsWith('item_')).map(k => errors[k]); %>
-    <% if (itemMsgs.length) { %><ul><% itemMsgs.forEach(m => { %><li><%= m %></li><% }) %></ul><% } %>
+<div class="page-head">
+  <div>
+    <h1><%= t('New booking') %></h1>
+    <div class="sub"><%= t('One click, five modules.') %></div>
   </div>
+</div>
+<div class="chain-note"><%- icon('alert') %><div><%= t('“Confirm booking” checks availability, saves the booking and items, creates the invoice (15% VAT + deposit), creates the Delivery & Pickup tasks and queues a WhatsApp confirmation – all in one database transaction. If anything fails, nothing is saved.') %></div></div>
+<% if (Object.keys(errors).length) { %>
+  <div class="flash error"><%- icon('alert') %><div>
+    <% if (errors.items) { %><strong><%= t(errors.items) %></strong><% } else { %><%= t('Please fix the highlighted fields.') %><% } %>
+    <% const itemMsgs = Object.keys(errors).filter((k) => k.startsWith('item_')).map((k) => errors[k]); %>
+    <% if (itemMsgs.length) { %><ul><% itemMsgs.forEach((m) => { %><li><%= t(m) %></li><% }) %></ul><% } %>
+  </div></div>
 <% } %>
 <form method="post" action="/bookings" class="stack" novalidate>
-  <div class="card">
-    <h2>1. Customer &amp; event</h2>
-    <div class="form-row">
-      <div class="<%= errors.customer_id ? 'has-error' : '' %>">
-        <label for="customer_id">Customer *</label>
-        <select id="customer_id" name="customer_id">
-          <option value="">— choose customer —</option>
-          <% customers.forEach(c => { %>
-            <option value="<%= c.id %>" <%= String(values.customer_id) === String(c.id) ? 'selected' : '' %>><%= c.name %><%= c.company ? ' – ' + c.company : '' %> (<%= c.phone %>)</option>
-          <% }) %>
-        </select>
-        <% if (errors.customer_id) { %><div class="field-error"><%= errors.customer_id %></div><% } %>
-        <div class="small"><a href="/customers/new">+ Add a new customer</a></div>
+<div class="with-aside">
+  <div>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('customers') %><%= t('1. Customer & event') %></h2></div>
+      <div class="form-row">
+        <div class="<%= errors.customer_id ? 'has-error' : '' %>">
+          <label for="customer_id"><%= t('Customer') %> *</label>
+          <select id="customer_id" name="customer_id">
+            <option value=""><%= t('— choose customer —') %></option>
+            <% customers.forEach((c) => { %>
+              <option value="<%= c.id %>" <%= String(values.customer_id) === String(c.id) ? 'selected' : '' %>><%= c.name %><%= c.company ? ' – ' + c.company : '' %> (<%= c.phone %>)</option>
+            <% }) %>
+          </select>
+          <% if (errors.customer_id) { %><div class="field-error"><%= t(errors.customer_id) %></div><% } %>
+          <div class="small" style="margin-top:4px"><a href="/customers/new"><%= t('+ Add a new customer') %></a></div>
+        </div>
+        <div class="<%= errors.event_type ? 'has-error' : '' %>">
+          <label for="event_type"><%= t('Event type') %> *</label>
+          <select id="event_type" name="event_type">
+            <option value=""><%= t('— choose —') %></option>
+            <% eventTypes.forEach((et) => { %><option value="<%= et %>" <%= values.event_type === et ? 'selected' : '' %>><%= t(et) %></option><% }) %>
+          </select>
+          <% if (errors.event_type) { %><div class="field-error"><%= t(errors.event_type) %></div><% } %>
+        </div>
       </div>
-      <div class="<%= errors.event_type ? 'has-error' : '' %>">
-        <label for="event_type">Event type *</label>
-        <select id="event_type" name="event_type">
-          <option value="">— choose —</option>
-          <% eventTypes.forEach(t => { %><option <%= values.event_type === t ? 'selected' : '' %>><%= t %></option><% }) %>
-        </select>
-        <% if (errors.event_type) { %><div class="field-error"><%= errors.event_type %></div><% } %>
+      <div class="<%= errors.event_location ? 'has-error' : '' %>">
+        <label for="event_location"><%= t('Event location') %> *</label>
+        <input type="text" id="event_location" name="event_location" dir="auto" value="<%= values.event_location %>" placeholder="<%= t('e.g. Al-Yasmin Hall, Al-Malqa, Riyadh') %>">
+        <% if (errors.event_location) { %><div class="field-error"><%= t(errors.event_location) %></div><% } %>
       </div>
+      <div class="form-row">
+        <div class="<%= errors.start_date ? 'has-error' : '' %>">
+          <label for="start_date"><%= t('Start date (delivery & setup)') %> *</label>
+          <input type="date" id="start_date" name="start_date" min="<%= minDate %>" value="<%= values.start_date %>">
+          <% if (errors.start_date) { %><div class="field-error"><%= t(errors.start_date) %></div><% } %>
+        </div>
+        <div class="<%= errors.end_date ? 'has-error' : '' %>">
+          <label for="end_date"><%= t('End date (pickup)') %> *</label>
+          <input type="date" id="end_date" name="end_date" min="<%= minDate %>" value="<%= values.end_date %>">
+          <% if (errors.end_date) { %><div class="field-error"><%= t(errors.end_date) %></div><% } %>
+        </div>
+      </div>
+      <label for="notes"><%= t('Notes') %></label>
+      <textarea id="notes" name="notes" rows="2" dir="auto"><%= values.notes %></textarea>
     </div>
-    <div class="<%= errors.event_location ? 'has-error' : '' %>">
-      <label for="event_location">Event location *</label>
-      <input type="text" id="event_location" name="event_location" dir="auto" value="<%= values.event_location %>" placeholder="e.g. Al-Yasmin Hall, Al-Malqa, Riyadh">
-      <% if (errors.event_location) { %><div class="field-error"><%= errors.event_location %></div><% } %>
-    </div>
-    <div class="form-row">
-      <div class="<%= errors.start_date ? 'has-error' : '' %>">
-        <label for="start_date">Start date (delivery &amp; setup) *</label>
-        <input type="date" id="start_date" name="start_date" min="<%= minDate %>" value="<%= values.start_date %>">
-        <% if (errors.start_date) { %><div class="field-error"><%= errors.start_date %></div><% } %>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><%- icon('equipment') %><%= t('2. Items & quantities') %></h2>
+        <button class="btn secondary small" type="submit" name="action" value="check"><%- icon('search') %><%= t('Check availability & price') %></button>
       </div>
-      <div class="<%= errors.end_date ? 'has-error' : '' %>">
-        <label for="end_date">End date (pickup) *</label>
-        <input type="date" id="end_date" name="end_date" min="<%= minDate %>" value="<%= values.end_date %>">
-        <% if (errors.end_date) { %><div class="field-error"><%= errors.end_date %></div><% } %>
-      </div>
+      <% if (!datesOk) { %><p class="muted small"><%= t('Choose valid dates and press “Check availability” to see free units for those dates.') %></p>
+      <% } else { %><p class="muted small" style="margin-top:-4px"><%= t('Availability shown for {from} → {to}.', { from: fmtDate(values.start_date), to: fmtDate(values.end_date) }) %></p><% } %>
+      <div class="table-wrap"><table>
+        <thead><tr><th><%= t('Item') %></th><th class="num"><%= t('Daily rate') %></th><th class="num"><%= t('Deposit / unit') %></th><th class="num"><%= t('Available') %></th><th><%= t('Quantity') %></th></tr></thead>
+        <tbody>
+        <% equipment.forEach((e) => { const key = 'item_' + e.id; %>
+          <tr>
+            <td><%= e.name %><div class="muted small"><%= t(e.category) %></div></td>
+            <td class="num"><%= money(e.daily_rate) %></td>
+            <td class="num"><%= money(e.deposit_per_unit) %></td>
+            <td class="num <%= e.available !== null && e.available < e.total_qty * 0.2 ? 'low' : '' %>"><%= e.available === null ? '–' : e.available + ' / ' + e.total_qty %></td>
+            <td>
+              <input class="qty <%= errors[key] ? 'invalid' : '' %>" type="number" min="0" step="1" <%- e.available !== null ? 'max="' + e.available + '"' : '' %> name="items[e<%= e.id %>]" value="<%= values.items[e.id] || '' %>" aria-label="<%= t('Quantity') %> – <%= e.name %>">
+              <% if (errors[key]) { %><div class="field-error"><%= t(errors[key]) %></div><% } %>
+            </td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
     </div>
-    <label for="notes">Notes</label>
-    <textarea id="notes" name="notes" rows="2" dir="auto"><%= values.notes %></textarea>
   </div>
 
-  <div class="card">
-    <div class="page-head">
-      <h2 style="margin:0">2. Items &amp; quantities</h2>
-      <button class="btn secondary" type="submit" name="action" value="check">Check availability &amp; price</button>
-    </div>
-    <% if (!datesOk) { %><p class="muted small">Choose valid dates and press “Check availability” to see free units for those dates.</p>
-    <% } else { %><p class="muted small">Availability shown for <%= fmtDate(values.start_date) %> → <%= fmtDate(values.end_date) %>.</p><% } %>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Item</th><th>Category</th><th class="num">Daily rate</th><th class="num">Deposit / unit</th><th class="num">Available</th><th>Quantity</th></tr></thead>
-      <tbody>
-      <% equipment.forEach(e => { const key = 'item_' + e.id; %>
-        <tr>
-          <td><%= e.name %></td>
-          <td class="small"><%= e.category %></td>
-          <td class="num"><%= money(e.daily_rate) %></td>
-          <td class="num"><%= money(e.deposit_per_unit) %></td>
-          <td class="num <%= e.available !== null && e.available < e.total_qty * 0.2 ? 'low' : '' %>"><%= e.available === null ? '–' : e.available + ' / ' + e.total_qty %></td>
-          <td>
-            <input class="qty <%= errors[key] ? 'invalid' : '' %>" type="number" min="0" step="1" <%- e.available !== null ? 'max="' + e.available + '"' : '' %> name="items[e<%= e.id %>]" value="<%= values.items[e.id] || '' %>" aria-label="Quantity of <%= e.name %>">
-            <% if (errors[key]) { %><div class="field-error"><%= errors[key] %></div><% } %>
-          </td>
-        </tr>
-      <% }) %>
-      </tbody>
-    </table></div>
-  </div>
-
-  <div class="card">
-    <h2>3. Confirm</h2>
-    <% if (quote) { %>
-      <div class="quote">
-        <strong>Price preview</strong> (<%= quote.lines %> item line<%= quote.lines > 1 ? 's' : '' %>, <%= quote.days %> day<%= quote.days > 1 ? 's' : '' %>)
-        <dl>
-          <dt>Subtotal</dt><dd><%= money(quote.subtotal) %></dd>
-          <dt>VAT 15%</dt><dd><%= money(quote.vat) %></dd>
-          <dt>Total</dt><dd><%= money(quote.total) %></dd>
-          <dt>Refundable deposit</dt><dd><%= money(quote.deposit) %></dd>
-        </dl>
+  <aside class="aside">
+    <div class="card">
+      <div class="card-head"><h2><%- icon('invoices') %><%= t('3. Summary & confirm') %></h2></div>
+      <% if (quote) { %>
+        <div class="quote">
+          <div class="small muted" style="margin-bottom:8px"><%= t('{lines} item lines · {days} days', { lines: quote.lines, days: quote.days }) %></div>
+          <dl>
+            <dt><%= t('Subtotal') %></dt><dd><%= money(quote.subtotal) %></dd>
+            <dt><%= t('VAT 15%') %></dt><dd><%= money(quote.vat) %></dd>
+            <dt><%= t('Refundable deposit') %></dt><dd><%= money(quote.deposit) %></dd>
+          </dl>
+          <div class="total-row"><span class="muted"><%= t('Total') %></span><strong><%= money(quote.total) %></strong></div>
+        </div>
+      <% } else { %>
+        <p class="muted small"><%= t('Enter quantities and press “Check availability & price” for a preview, or confirm directly.') %></p>
+      <% } %>
+      <div class="actions" style="margin-top:14px; flex-direction:column; align-items:stretch">
+        <button class="btn block" type="submit" name="action" value="confirm"><%- icon('check') %><%= t('Confirm booking') %></button>
+        <button class="btn secondary block" type="submit" name="action" value="check"><%= t('Check availability & price') %></button>
+        <a class="btn secondary block" href="/bookings"><%= t('Cancel') %></a>
       </div>
-    <% } else { %>
-      <p class="muted small">Enter quantities and press “Check availability &amp; price” for a preview, or confirm directly.</p>
-    <% } %>
-    <p class="actions" style="margin-top:12px">
-      <button class="btn" type="submit" name="action" value="confirm">Confirm booking</button>
-      <a class="btn secondary" href="/bookings">Cancel</a>
-    </p>
-  </div>
+      <ol class="stepper small" style="margin-top:18px">
+        <li class="done"><%= t('Availability checked') %></li>
+        <li class="done"><%= t('Booking & items saved') %></li>
+        <li class="done"><%= t('Invoice created (VAT + deposit)') %></li>
+        <li class="done"><%= t('Delivery & pickup tasks') %></li>
+        <li class="done"><%= t('WhatsApp confirmation queued') %></li>
+      </ol>
+    </div>
+  </aside>
+</div>
 </form>
 <%- include('../partials/footer') %>

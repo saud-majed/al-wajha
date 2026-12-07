@@ -1,39 +1,41 @@
 <%- include('../partials/header') %>
 <div class="page-head">
-  <h1>Equipment &amp; availability</h1>
+  <div><h1><%= t('Equipment & availability') %></h1><div class="sub"><%= t('Available = total − units in Confirmed/Out bookings (peak day in range).') %></div></div>
   <% if (isManager) { %>
   <div class="actions">
-    <a class="btn" href="/equipment/new">+ New item</a>
-    <a class="btn secondary" href="/equipment/import">Import CSV</a>
+    <a class="btn secondary" href="/equipment/import"><%- icon('upload') %><%= t('Import CSV') %></a>
+    <a class="btn" href="/equipment/new"><%- icon('plus') %><%= t('New item') %></a>
   </div>
   <% } %>
 </div>
-<form class="inline-form card" method="get" action="/equipment">
-  <strong>Check availability:</strong>
-  <label>From <input type="date" name="from" value="<%= from %>"></label>
-  <label>To <input type="date" name="to" value="<%= to %>"></label>
-  <button class="btn secondary" type="submit">Check</button>
-  <span class="muted small">Available = total − units in Confirmed/Out bookings (peak day in range).</span>
-</form>
-<% if (rangeError) { %><div class="flash error"><%= rangeError %></div><% } %>
-<p class="muted small">Showing <%= fmtDate(from) %><%= to !== from ? ' → ' + fmtDate(to) : '' %>.</p>
-<div class="table-wrap"><table>
-  <thead><tr><th>Item</th><th>Category</th><th class="num">Total</th><th class="num">Reserved</th><th class="num">Available</th><th class="num">Daily rate</th><th class="num">Deposit / unit</th><th>Condition notes</th><% if (isManager) { %><th></th><% } %></tr></thead>
+<div class="card">
+  <form class="inline-form" method="get" action="/equipment">
+    <strong><%- icon('calendar') %></strong><strong><%= t('Check availability:') %></strong>
+    <label><%= t('From') %> <input type="date" name="from" value="<%= from %>"></label>
+    <label><%= t('To') %> <input type="date" name="to" value="<%= to %>"></label>
+    <button class="btn secondary small" type="submit"><%= t('Check') %></button>
+    <span class="muted small"><%= t('Showing') %> <%= fmtDate(from) %><%= to !== from ? ' → ' + fmtDate(to) : '' %></span>
+  </form>
+</div>
+<% if (rangeError) { %><div class="flash error"><%- icon('alert') %><div><%= t(rangeError) %></div></div><% } %>
+<div class="table-card table-wrap"><table>
+  <thead><tr><th><%= t('Item') %></th><th><%= t('Category') %></th><th class="num"><%= t('Total') %></th><th class="num"><%= t('Reserved') %></th><th class="num"><%= t('Available') %></th><th style="width:120px"></th><th class="num"><%= t('Daily rate') %></th><th class="num"><%= t('Deposit / unit') %></th><th><%= t('Condition notes') %></th><% if (isManager) { %><th></th><% } %></tr></thead>
   <tbody>
-  <% items.forEach(e => { const lowItem = e.total_qty > 0 && e.available / e.total_qty < 0.2; %>
+  <% items.forEach((e) => { const freePct = e.total_qty > 0 ? e.available / e.total_qty * 100 : 0; const lowItem = freePct < 20; %>
     <tr>
-      <td><%= e.name %></td>
-      <td><%= e.category %></td>
+      <td><strong><%= e.name %></strong></td>
+      <td><%= t(e.category) %></td>
       <td class="num"><%= e.total_qty %></td>
       <td class="num"><%= e.reserved %></td>
       <td class="num <%= lowItem ? 'low' : '' %>"><%= e.available %></td>
+      <td><div class="meter" title="<%= pct(freePct) %>"><span style="width:<%= freePct.toFixed(1) %>%;<%= lowItem ? 'background:var(--danger)' : '' %>"></span></div></td>
       <td class="num"><%= money(e.daily_rate) %></td>
       <td class="num"><%= money(e.deposit_per_unit) %></td>
       <td class="small"><%= e.condition_notes || '' %></td>
-      <% if (isManager) { %><td><a href="/equipment/<%= e.id %>/edit">Edit</a></td><% } %>
+      <% if (isManager) { %><td><a href="/equipment/<%= e.id %>/edit"><%= t('Edit') %></a></td><% } %>
     </tr>
   <% }) %>
   </tbody>
 </table></div>
-<% if (!isManager) { %><p class="muted small">Prices are maintained by the manager.</p><% } %>
+<% if (!isManager) { %><p class="muted small"><%= t('Prices are maintained by the manager.') %></p><% } %>
 <%- include('../partials/footer') %>

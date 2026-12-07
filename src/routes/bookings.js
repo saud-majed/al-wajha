@@ -4,7 +4,7 @@ const { ah } = require('../middleware/auth');
 const chain = require('../services/chain');
 const { availabilityFor } = require('../services/availability');
 const { today, addDays, isValidDate, daysInclusive } = require('../utils/dates');
-const { round2 } = require('../utils/format');
+const { round2, bookingNo } = require('../utils/format');
 
 const router = express.Router();
 const STATUSES = ['Confirmed', 'Out', 'Returned', 'Closed', 'Cancelled'];
@@ -131,7 +131,7 @@ router.get('/:id', ah(async (req, res, next) => {
   const payments = invoice ? await db('payments').where({ invoice_id: invoice.id }).orderBy('id') : [];
   const tasks = await db('logistics_tasks').where({ booking_id: id }).orderBy('id');
   const notifications = await db('notifications').where({ booking_id: id }).orderBy('id');
-  return res.render('bookings/show', { title: `Booking ${id}`, booking, items, invoice, payments, tasks, notifications, paymentMethods: chain.PAYMENT_METHODS });
+  return res.render('bookings/show', { title: bookingNo(id), booking, items, invoice, payments, tasks, notifications, paymentMethods: chain.PAYMENT_METHODS });
 }));
 
 // Status actions. Each one runs a chain function (one transaction).
@@ -142,7 +142,7 @@ function action(fn, successMsg) {
       await fn(id, req);
       req.flash('success', successMsg);
     } catch (err) {
-      if (err instanceof chain.ValidationError || err instanceof chain.ChainError) req.flash('error', err.message);
+      if (err instanceof chain.ValidationError || err instanceof chain.ChainError) req.flash('error', err.l || err.message);
       else throw err;
     }
     res.redirect(`/bookings/${id}`);

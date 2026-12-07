@@ -7,6 +7,7 @@ const { availabilityFor } = require('../services/availability');
 const { today, isValidDate, daysInclusive, nowStamp } = require('../utils/dates');
 const { insertId } = require('../services/chain');
 const { toCsv } = require('../utils/csv');
+const { L } = require('../i18n');
 
 const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024 } });
@@ -31,7 +32,7 @@ function validateEquipment(e) {
   if (!e.name) errors.name = 'Name is required.';
   else if (e.name.length > 150) errors.name = 'Name is too long.';
   const cat = CATEGORIES.find((c) => c.toLowerCase() === e.category.toLowerCase());
-  if (!cat) errors.category = `Category must be one of: ${CATEGORIES.join(', ')}.`;
+  if (!cat) errors.category = L('Category must be one of: {list}.', { list: CATEGORIES.join(', ') });
   const qty = Number(e.total_qty);
   if (e.total_qty === '' || !Number.isInteger(qty) || qty < 1) errors.total_qty = 'Total quantity must be a whole number of at least 1.';
   const rate = Number(e.daily_rate);
@@ -72,7 +73,7 @@ router.post('/', managerOnly, ah(async (req, res) => {
   if (!errors.name && (await nameTaken(row.name))) errors.name = 'An item with this name already exists.';
   if (Object.keys(errors).length) return res.status(422).render('equipment/form', { title: 'New equipment', e, errors, action: '/equipment', categories: CATEGORIES });
   await insertId(db, 'equipment', { ...row, created_at: nowStamp() });
-  req.flash('success', `Equipment "${row.name}" added.`);
+  req.flash('success', L('Equipment "{name}" added.', { name: row.name }));
   return res.redirect('/equipment');
 }));
 
@@ -94,11 +95,11 @@ router.post('/import', managerOnly, upload.single('file'), ah(async (req, res) =
   try {
     records = parse(req.file.buffer, { bom: true, columns: (h) => h.map((x) => String(x).trim().toLowerCase()), skip_empty_lines: true, trim: true, relax_column_count: true });
   } catch (err) {
-    return render(422, { error: `Could not read the file as CSV: ${err.message}` });
+    return render(422, { error: L('Could not read the file as CSV: {msg}', { msg: err.message }) });
   }
   const missing = records.length ? IMPORT_HEADERS.slice(0, 5).filter((h) => !(h in records[0])) : [];
   if (!records.length) return render(422, { error: 'The file has no data rows.' });
-  if (missing.length) return render(422, { error: `Missing required column(s): ${missing.join(', ')}. Expected header: ${IMPORT_HEADERS.join(',')}` });
+  if (missing.length) return render(422, { error: L('Missing required column(s): {cols}. Expected header: {header}', { cols: missing.join(', '), header: IMPORT_HEADERS.join(',') }) });
 
   const added = [];
   const rejected = [];
@@ -133,7 +134,7 @@ router.post('/:id', managerOnly, ah(async (req, res, next) => {
   if (!errors.name && (await nameTaken(row.name, existing.id))) errors.name = 'An item with this name already exists.';
   if (Object.keys(errors).length) return res.status(422).render('equipment/form', { title: 'Edit equipment', e: { ...e, id: existing.id }, errors, action: `/equipment/${existing.id}`, categories: CATEGORIES });
   await db('equipment').where({ id: existing.id }).update(row);
-  req.flash('success', `"${row.name}" updated. New prices apply to new bookings only.`);
+  req.flash('success', L('"{name}" updated. New prices apply to new bookings only.', { name: row.name }));
   return res.redirect('/equipment');
 }));
 

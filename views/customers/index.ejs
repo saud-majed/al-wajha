@@ -1,29 +1,31 @@
 <%- include('../partials/header') %>
 <div class="page-head">
-  <h1>Customers</h1>
-  <a class="btn" href="/customers/new">+ New customer</a>
+  <div><h1><%= t('Customers') %></h1><div class="sub"><%= t('{n} customers', { n: customers.length }) %></div></div>
+  <a class="btn" href="/customers/new"><%- icon('plus') %><%= t('New customer') %></a>
 </div>
-<form class="inline-form" method="get" action="/customers" style="margin-bottom:12px">
-  <input type="text" name="q" value="<%= q %>" placeholder="Search name, company or phone">
-  <button class="btn secondary" type="submit">Search</button>
-  <% if (q) { %><a href="/customers">Clear</a><% } %>
-</form>
-<div class="table-wrap"><table>
-  <thead><tr><th>Name</th><th>Company</th><th>Phone</th><th>Email</th><th>City</th><th class="num">Bookings</th><th>Since</th><th></th></tr></thead>
+<div class="filters">
+  <form class="inline-form" method="get" action="/customers">
+    <span class="search-box"><%- icon('search') %><input type="text" name="q" value="<%= q %>" placeholder="<%= t('Search name, company or phone') %>"></span>
+    <button class="btn secondary small" type="submit"><%= t('Search') %></button>
+    <% if (q) { %><a href="/customers"><%= t('Clear') %></a><% } %>
+  </form>
+</div>
+<div class="table-card table-wrap"><table>
+  <thead><tr><th><%= t('Name') %></th><th><%= t('Company') %></th><th><%= t('Phone') %></th><th><%= t('Email') %></th><th><%= t('City') %></th><th class="num"><%= t('Bookings') %></th><th><%= t('Since') %></th><th></th></tr></thead>
   <tbody>
-  <% customers.forEach(c => { %>
+  <% customers.forEach((c) => { %>
     <tr>
-      <td><a href="/customers/<%= c.id %>"><bdi><%= c.name %></bdi></a></td>
+      <td><a href="/customers/<%= c.id %>"><strong><bdi><%= c.name %></bdi></strong></a></td>
       <td><%= c.company || '—' %></td>
-      <td class="nowrap"><%= c.phone %></td>
+      <td class="nowrap" dir="ltr" style="text-align:start"><%= c.phone %></td>
       <td><%= c.email %></td>
-      <td><%= c.city %></td>
+      <td><%= t(c.city) %></td>
       <td class="num"><%= c.bookings %></td>
       <td class="nowrap small"><%= fmtDate(c.created_at) %></td>
-      <td class="nowrap"><a href="/bookings/new?customer_id=<%= c.id %>">Book</a></td>
+      <td class="nowrap"><a class="btn secondary small" href="/bookings/new?customer_id=<%= c.id %>"><%= t('Book') %></a></td>
     </tr>
   <% }) %>
-  <% if (!customers.length) { %><tr><td colspan="8" class="muted">No customers found.</td></tr><% } %>
+  <% if (!customers.length) { %><tr><td colspan="8" class="muted"><%= t('No customers found.') %></td></tr><% } %>
   </tbody>
 </table></div>
 <%- include('../partials/footer') %>

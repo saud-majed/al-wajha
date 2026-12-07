@@ -1,140 +1,161 @@
 <%- include('../partials/header') %>
-<% const balance = invoice ? Math.round((invoice.total - invoice.amount_paid) * 100) / 100 : 0; %>
+<%
+  const balance = invoice ? Math.round((invoice.total - invoice.amount_paid) * 100) / 100 : 0;
+  const flow = ['Confirmed', 'Out', 'Returned', 'Closed'];
+  const cancelled = booking.status === 'Cancelled';
+  const idx = flow.indexOf(booking.status);
+%>
 <div class="page-head">
-  <h1>Booking <%= bookingNo(booking.id) %> <%- badge(booking.status) %></h1>
-  <div class="actions">
-    <% if (booking.status === 'Confirmed') { %>
-      <form method="post" action="/bookings/<%= booking.id %>/out"><button class="btn" type="submit">Mark out (delivered)</button></form>
-      <form method="post" action="/bookings/<%= booking.id %>/cancel" onsubmit="return confirm('Cancel booking <%= bookingNo(booking.id) %>? Equipment will be released and the customer notified.')"><button class="btn danger" type="submit">Cancel booking</button></form>
-    <% } %>
-    <% if (booking.status === 'Returned') { %>
-      <form method="post" action="/bookings/<%= booking.id %>/close"><button class="btn secondary" type="submit" <%- balance > 0 ? 'disabled title="Invoice not fully paid yet"' : '' %>>Close booking</button></form>
-      <% if (balance > 0) { %><span class="muted small">Close is available once the invoice is fully paid.</span><% } %>
-    <% } %>
+  <div>
+    <h1><%= bookingNo(booking.id) %> &nbsp;<%- badge(booking.status) %></h1>
+    <div class="sub"><%= t(booking.event_type) %> · <bdi><%= booking.customer_name %></bdi> · <%= fmtDate(booking.start_date) %> → <%= fmtDate(booking.end_date) %></div>
   </div>
+  <div class="actions"><a class="btn secondary" href="/bookings"><%= t('All bookings') %></a></div>
 </div>
 
-<div class="chain-note">
-  Everything below was created or updated automatically by the event chain – nothing was retyped.
-  Status flow: Confirmed → Out → Returned → Closed (or Cancelled).
-</div>
+<div class="chain-note"><%- icon('alert') %><div><%= t('Everything on this page was created or updated automatically by the event chain – nothing was retyped.') %></div></div>
 
-<div class="grid grid-2">
-  <div class="card">
-    <h2>Customer &amp; event</h2>
-    <dl class="facts">
-      <dt>Customer</dt><dd><a href="/customers/<%= booking.customer_id %>"><bdi><%= booking.customer_name %></bdi></a><%= booking.company ? ' – ' + booking.company : '' %></dd>
-      <dt>Phone</dt><dd><%= booking.phone %></dd>
-      <dt>Event</dt><dd><%= booking.event_type %></dd>
-      <dt>Location</dt><dd><bdi><%= booking.event_location %></bdi></dd>
-      <dt>Dates</dt><dd><%= fmtDate(booking.start_date) %> → <%= fmtDate(booking.end_date) %></dd>
-      <% if (booking.notes) { %><dt>Notes</dt><dd><%= booking.notes %></dd><% } %>
-      <dt>Created</dt><dd class="small"><%= fmtDateTime(booking.created_at) %><%= booking.created_by_name ? ' by ' + booking.created_by_name : '' %></dd>
-    </dl>
-  </div>
-
-  <div class="card">
-    <h2>Invoice <% if (invoice) { %><%= invoiceNo(invoice.id) %><% } %></h2>
-    <% if (invoice) { %>
-    <dl class="facts">
-      <dt>Issued</dt><dd><%= fmtDate(invoice.issue_date) %></dd>
-      <dt>Subtotal</dt><dd><%= money(invoice.subtotal) %></dd>
-      <dt>VAT 15%</dt><dd><%= money(invoice.vat_amount) %></dd>
-      <% if (Number(invoice.damage_amount) > 0) { %><dt>Damage charge</dt><dd><%= money(invoice.damage_amount) %></dd><% } %>
-      <dt>Total</dt><dd><strong><%= money(invoice.total) %></strong></dd>
-      <dt>Paid</dt><dd><%= money(invoice.amount_paid) %> <%- badge(invoice.payment_status) %></dd>
-      <dt>Balance due</dt><dd><%= money(balance) %></dd>
-      <dt>Deposit</dt><dd><%= money(invoice.deposit_amount) %> <%- badge(invoice.deposit_status) %></dd>
-    </dl>
-    <% if (isManager) { %>
-      <p><a href="/invoices/<%= invoice.id %>">Open in Invoices module →</a></p>
-      <% if (balance > 0 && booking.status !== 'Cancelled') { %>
-      <form method="post" action="/invoices/<%= invoice.id %>/payments" class="inline-form">
-        <input type="hidden" name="return_to" value="booking"><input type="hidden" name="booking_id" value="<%= booking.id %>">
-        <input type="number" name="amount" step="0.01" min="0.01" max="<%= balance %>" value="<%= balance.toFixed(2) %>" style="width:130px" aria-label="Amount">
-        <select name="method" aria-label="Method"><% paymentMethods.forEach(m => { %><option><%= m %></option><% }) %></select>
-        <button class="btn small" type="submit">Record payment</button>
-      </form>
-      <% } %>
-    <% } else { %>
-      <p class="muted small">Payments are recorded by the manager.</p>
-    <% } %>
-    <% } %>
-  </div>
-</div>
-
-<div class="card">
-  <h2>Items</h2>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Equipment</th><th>Category</th><th class="num">Qty</th><th class="num">Days</th><th class="num">Daily rate</th><th class="num">Line total</th><th class="num">Deposit</th></tr></thead>
-    <tbody>
-    <% items.forEach(i => { %>
-      <tr><td><a href="/equipment?from=<%= booking.start_date %>&to=<%= booking.end_date %>"><%= i.name %></a></td><td class="small"><%= i.category %></td>
-      <td class="num"><%= i.qty %></td><td class="num"><%= i.days %></td><td class="num"><%= money(i.daily_rate) %></td>
-      <td class="num"><%= money(i.line_total) %></td><td class="num"><%= money(i.qty * i.deposit_per_unit) %></td></tr>
-    <% }) %>
-    </tbody>
-  </table></div>
-  <p class="muted small">
-    <% if (['Confirmed','Out'].includes(booking.status)) { %>These units are <strong>reserved</strong> for <%= fmtDate(booking.start_date) %> → <%= fmtDate(booking.end_date) %>.
-    <% } else { %>These units are <strong>released</strong> (booking is <%= booking.status %>).<% } %>
-  </p>
-</div>
-
-<% if (booking.status === 'Out') { %>
-<div class="card" id="return">
-  <h2>Mark returned (pickup &amp; damage check)</h2>
-  <form method="post" action="/bookings/<%= booking.id %>/return" class="stack" style="max-width:560px">
-    <div class="form-row">
-      <div><label for="damage_amount">Damage amount (SAR)</label>
-      <input type="number" id="damage_amount" name="damage_amount" min="0" step="0.01" value="0"></div>
-      <div><label for="damage_note">Damage note (optional)</label>
-      <input type="text" id="damage_note" name="damage_note" placeholder="e.g. 2 chairs broken"></div>
+<div class="with-aside">
+  <div>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('equipment') %><%= t('Items') %></h2>
+        <span class="small muted">
+          <% if (['Confirmed', 'Out'].includes(booking.status)) { %><%= t('Reserved for these dates') %><% } else { %><%= t('Released') %><% } %>
+        </span>
+      </div>
+      <div class="table-wrap"><table>
+        <thead><tr><th><%= t('Equipment') %></th><th class="num"><%= t('Qty') %></th><th class="num"><%= t('Days') %></th><th class="num"><%= t('Daily rate') %></th><th class="num"><%= t('Line total') %></th><th class="num"><%= t('Deposit') %></th></tr></thead>
+        <tbody>
+        <% items.forEach((i) => { %>
+          <tr><td><a href="/equipment?from=<%= booking.start_date %>&to=<%= booking.end_date %>"><%= i.name %></a><div class="muted small"><%= t(i.category) %></div></td>
+          <td class="num"><%= i.qty %></td><td class="num"><%= i.days %></td><td class="num"><%= money(i.daily_rate) %></td>
+          <td class="num"><%= money(i.line_total) %></td><td class="num"><%= money(i.qty * i.deposit_per_unit) %></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
     </div>
-    <p class="muted small">0 → deposit Refunded in full. More than 0 → damage is added to the invoice, paid from the deposit (deposit status Deducted), remaining deposit refunded.</p>
-    <button class="btn" type="submit">Mark returned</button>
-  </form>
-</div>
-<% } %>
 
-<% if (isManager && payments.length) { %>
-<div class="card">
-  <h2>Payments</h2>
-  <table><thead><tr><th>Date</th><th>Method</th><th>Note</th><th class="num">Amount</th></tr></thead><tbody>
-  <% payments.forEach(p => { %><tr><td class="small"><%= fmtDateTime(p.paid_at) %></td><td><%= p.method %></td><td class="small"><%= p.note || '' %></td><td class="num"><%= money(p.amount) %></td></tr><% }) %>
-  </tbody></table>
-</div>
-<% } %>
+    <% if (booking.status === 'Out') { %>
+    <div class="card" id="return">
+      <div class="card-head"><h2><%- icon('check') %><%= t('Mark returned (pickup & damage check)') %></h2></div>
+      <form method="post" action="/bookings/<%= booking.id %>/return" class="stack">
+        <div class="form-row">
+          <div><label for="damage_amount"><%= t('Damage amount (SAR)') %></label>
+          <input type="number" id="damage_amount" name="damage_amount" min="0" step="0.01" value="0"></div>
+          <div><label for="damage_note"><%= t('Damage note (optional)') %></label>
+          <input type="text" id="damage_note" name="damage_note" placeholder="<%= t('e.g. 2 chairs broken') %>"></div>
+        </div>
+        <p class="muted small"><%= t('0 → deposit Refunded in full. More than 0 → damage is added to the invoice, paid from the deposit (deposit status Deducted), remaining deposit refunded.') %></p>
+        <button class="btn" type="submit"><%- icon('check') %><%= t('Mark returned') %></button>
+      </form>
+    </div>
+    <% } %>
 
-<div class="card">
-  <h2>Logistics tasks</h2>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Task</th><th>Scheduled</th><th>Assigned</th><th>Status</th><th>Completed</th></tr></thead>
-    <tbody>
-    <% tasks.forEach(t => { %>
-      <tr><td><%= t.type %></td><td class="nowrap"><%= fmtDate(t.scheduled_date) %></td><td><%= t.assigned_staff || 'Unassigned' %></td><td><%- badge(t.status) %></td><td class="small"><%= fmtDateTime(t.completed_at) %></td></tr>
-    <% }) %>
-    </tbody>
-  </table></div>
-  <p><a href="/logistics?status=all">Open Logistics module →</a></p>
-</div>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('logistics') %><%= t('Logistics tasks') %></h2><a class="small" href="/logistics?status=all"><%= t('Open Logistics module') %> →</a></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th><%= t('Task') %></th><th><%= t('Scheduled') %></th><th><%= t('Assigned') %></th><th><%= t('Status') %></th><th><%= t('Completed') %></th></tr></thead>
+        <tbody>
+        <% tasks.forEach((tk) => { %>
+          <tr><td><%= t(tk.type) %></td><td class="nowrap"><%= fmtDate(tk.scheduled_date) %></td><td><%= tk.assigned_staff || t('Unassigned') %></td><td><%- badge(tk.status) %></td><td class="small"><%= fmtDateTime(tk.completed_at) %></td></tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+    </div>
 
-<div class="card">
-  <h2>Customer notifications (WhatsApp)</h2>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Created</th><th>Message</th><th>Status</th><th></th></tr></thead>
-    <tbody>
-    <% notifications.forEach(n => { %>
-      <tr>
-        <td class="nowrap small"><%= fmtDateTime(n.created_at) %></td>
-        <td><div class="msg" dir="auto"><%= n.message %></div></td>
-        <td><%- badge(n.status) %></td>
-        <td><form method="post" action="/notifications/<%= n.id %>/send" target="_blank" onsubmit="setTimeout(function(){location.reload()},800)">
-          <button class="btn wa small" type="submit"><%= n.status === 'Sent' ? 'Resend' : 'Send via WhatsApp' %></button></form></td>
-      </tr>
-    <% }) %>
-    </tbody>
-  </table></div>
-  <p><a href="/notifications">Open Notifications module →</a></p>
+    <% if (isManager && payments.length) { %>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('wallet') %><%= t('Payments') %></h2></div>
+      <div class="table-wrap"><table><thead><tr><th><%= t('Date') %></th><th><%= t('Method') %></th><th><%= t('Note') %></th><th class="num"><%= t('Amount') %></th></tr></thead><tbody>
+      <% payments.forEach((p) => { %><tr><td class="small"><%= fmtDateTime(p.paid_at) %></td><td><%= t(p.method) %></td><td class="small"><%= p.note || '' %></td><td class="num"><%= money(p.amount) %></td></tr><% }) %>
+      </tbody></table></div>
+    </div>
+    <% } %>
+
+    <div class="card">
+      <div class="card-head"><h2><%- icon('whatsapp') %><%= t('Customer notifications (WhatsApp)') %></h2><a class="small" href="/notifications"><%= t('Open Notifications module') %> →</a></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th><%= t('Created') %></th><th><%= t('Message') %></th><th><%= t('Status') %></th><th></th></tr></thead>
+        <tbody>
+        <% notifications.forEach((n) => { %>
+          <tr>
+            <td class="nowrap small"><%= fmtDateTime(n.created_at) %></td>
+            <td><div class="msg" dir="auto"><%= n.message %></div></td>
+            <td><%- badge(n.status) %></td>
+            <td><form method="post" action="/notifications/<%= n.id %>/send" target="_blank" onsubmit="setTimeout(function(){location.reload()},800)">
+              <button class="btn wa small" type="submit"><%- icon('whatsapp') %><%= n.status === 'Sent' ? t('Resend') : t('Send via WhatsApp') %></button></form></td>
+          </tr>
+        <% }) %>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <aside class="aside">
+    <div class="card">
+      <div class="card-head"><h2><%= t('Status') %></h2></div>
+      <ol class="stepper">
+        <% flow.forEach((s, i) => { const cls = cancelled ? (i === 0 ? 'done' : '') : (i < idx ? 'done' : (i === idx ? 'current' : '')); %>
+          <li class="<%= cls %>"><%= t(s) %></li>
+        <% }) %>
+        <% if (cancelled) { %><li class="current cancelled"><%= t('Cancelled') %></li><% } %>
+      </ol>
+      <div class="actions" style="margin-top:16px; flex-direction:column; align-items:stretch">
+        <% if (booking.status === 'Confirmed') { %>
+          <form method="post" action="/bookings/<%= booking.id %>/out"><button class="btn block" type="submit"><%- icon('truck') %><%= t('Mark out (delivered)') %></button></form>
+          <form method="post" action="/bookings/<%= booking.id %>/cancel" onsubmit="return confirm('<%= t('Cancel this booking? Equipment will be released and the customer notified.') %>')"><button class="btn danger block" type="submit"><%= t('Cancel booking') %></button></form>
+        <% } else if (booking.status === 'Out') { %>
+          <a class="btn block" href="#return"><%- icon('check') %><%= t('Mark returned') %></a>
+        <% } else if (booking.status === 'Returned') { %>
+          <form method="post" action="/bookings/<%= booking.id %>/close"><button class="btn secondary block" type="submit" <%- balance > 0 ? 'disabled' : '' %>><%= t('Close booking') %></button></form>
+          <% if (balance > 0) { %><span class="muted small"><%= t('Close is available once the invoice is fully paid.') %></span><% } %>
+        <% } else { %>
+          <span class="muted small"><%= t('No further actions.') %></span>
+        <% } %>
+      </div>
+    </div>
+
+    <% if (invoice) { %>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('invoices') %><%= t('Invoice') %> <%= invoiceNo(invoice.id) %></h2><%- badge(invoice.payment_status) %></div>
+      <dl class="facts">
+        <dt><%= t('Issued') %></dt><dd><%= fmtDate(invoice.issue_date) %></dd>
+        <dt><%= t('Subtotal') %></dt><dd class="num"><%= money(invoice.subtotal) %></dd>
+        <dt><%= t('VAT 15%') %></dt><dd class="num"><%= money(invoice.vat_amount) %></dd>
+        <% if (Number(invoice.damage_amount) > 0) { %><dt><%= t('Damage charge') %></dt><dd class="num"><%= money(invoice.damage_amount) %></dd><% } %>
+        <dt><%= t('Paid') %></dt><dd class="num"><%= money(invoice.amount_paid) %></dd>
+      </dl>
+      <div class="total-row"><span class="muted"><%= t('Total') %></span><strong><%= money(invoice.total) %></strong></div>
+      <div class="total-row" style="margin-top:6px;padding-top:6px;border:0"><span class="muted"><%= t('Balance due') %></span><strong style="font-size:16px"><%= money(balance) %></strong></div>
+      <div class="total-row" style="margin-top:6px;padding-top:10px"><span class="muted"><%= t('Deposit') %> · <%- badge(invoice.deposit_status) %></span><strong style="font-size:16px"><%= money(invoice.deposit_amount) %></strong></div>
+      <% if (isManager) { %>
+        <% if (balance > 0 && booking.status !== 'Cancelled') { %>
+        <form method="post" action="/invoices/<%= invoice.id %>/payments" class="stack" style="margin-top:10px">
+          <input type="hidden" name="return_to" value="booking"><input type="hidden" name="booking_id" value="<%= booking.id %>">
+          <div class="form-row" style="gap:8px">
+            <input type="number" name="amount" step="0.01" min="0.01" max="<%= balance %>" value="<%= balance.toFixed(2) %>" aria-label="<%= t('Amount') %>">
+            <select name="method" aria-label="<%= t('Method') %>"><% paymentMethods.forEach((m) => { %><option value="<%= m %>"><%= t(m) %></option><% }) %></select>
+          </div>
+          <p style="margin:8px 0 0"><button class="btn block" type="submit"><%- icon('wallet') %><%= t('Record payment') %></button></p>
+        </form>
+        <% } %>
+        <p style="margin-bottom:0"><a href="/invoices/<%= invoice.id %>"><%= t('Open in Invoices module') %> →</a></p>
+      <% } else { %>
+        <p class="muted small" style="margin-bottom:0"><%= t('Payments are recorded by the manager.') %></p>
+      <% } %>
+    </div>
+    <% } %>
+
+    <div class="card">
+      <div class="card-head"><h2><%- icon('customers') %><%= t('Customer & event') %></h2></div>
+      <dl class="facts">
+        <dt><%= t('Customer') %></dt><dd><a href="/customers/<%= booking.customer_id %>"><bdi><%= booking.customer_name %></bdi></a><% if (booking.company) { %><div class="small muted"><%= booking.company %></div><% } %></dd>
+        <dt><%= t('Phone') %></dt><dd dir="ltr" style="text-align:start"><%= booking.phone %></dd>
+        <dt><%= t('Location') %></dt><dd><bdi><%= booking.event_location %></bdi></dd>
+        <% if (booking.notes) { %><dt><%= t('Notes') %></dt><dd><%= booking.notes %></dd><% } %>
+        <dt><%= t('Created') %></dt><dd class="small"><%= fmtDateTime(booking.created_at) %><%= booking.created_by_name ? ' · ' + booking.created_by_name : '' %></dd>
+      </dl>
+    </div>
+  </aside>
 </div>
 <%- include('../partials/footer') %>

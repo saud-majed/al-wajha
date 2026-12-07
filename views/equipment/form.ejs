@@ -1,47 +1,47 @@
 <%- include('../partials/header') %>
-<h1><%= title %></h1>
-<div class="card" style="max-width:720px">
-  <% if (Object.keys(errors).length) { %><div class="flash error">Please fix the highlighted fields.</div><% } %>
+<div class="page-head"><h1><%= t(title) %></h1></div>
+<div class="card" style="max-width:760px">
+  <% if (Object.keys(errors).length) { %><div class="flash error"><%- icon('alert') %><div><%= t('Please fix the highlighted fields.') %></div></div><% } %>
   <form method="post" action="<%= action %>" class="stack" novalidate>
     <div class="<%= errors.name ? 'has-error' : '' %>">
-      <label for="name">Name *</label>
-      <input type="text" id="name" name="name" value="<%= e.name || '' %>" required>
-      <% if (errors.name) { %><div class="field-error"><%= errors.name %></div><% } %>
+      <label for="name"><%= t('Name') %> *</label>
+      <input type="text" id="name" name="name" dir="auto" value="<%= e.name || '' %>" required>
+      <% if (errors.name) { %><div class="field-error"><%= t(errors.name) %></div><% } %>
     </div>
     <div class="form-row">
       <div class="<%= errors.category ? 'has-error' : '' %>">
-        <label for="category">Category *</label>
+        <label for="category"><%= t('Category') %> *</label>
         <select id="category" name="category">
-          <option value="">— choose —</option>
-          <% categories.forEach(c => { %><option <%= e.category === c ? 'selected' : '' %>><%= c %></option><% }) %>
+          <option value=""><%= t('— choose —') %></option>
+          <% categories.forEach((c) => { %><option value="<%= c %>" <%= e.category === c ? 'selected' : '' %>><%= t(c) %></option><% }) %>
         </select>
-        <% if (errors.category) { %><div class="field-error"><%= errors.category %></div><% } %>
+        <% if (errors.category) { %><div class="field-error"><%= t(errors.category) %></div><% } %>
       </div>
       <div class="<%= errors.total_qty ? 'has-error' : '' %>">
-        <label for="total_qty">Total quantity owned *</label>
+        <label for="total_qty"><%= t('Total quantity owned') %> *</label>
         <input type="number" id="total_qty" name="total_qty" min="1" step="1" value="<%= e.total_qty ?? '' %>">
-        <% if (errors.total_qty) { %><div class="field-error"><%= errors.total_qty %></div><% } %>
+        <% if (errors.total_qty) { %><div class="field-error"><%= t(errors.total_qty) %></div><% } %>
       </div>
     </div>
     <div class="form-row">
       <div class="<%= errors.daily_rate ? 'has-error' : '' %>">
-        <label for="daily_rate">Daily rate (SAR) *</label>
+        <label for="daily_rate"><%= t('Daily rate (SAR)') %> *</label>
         <input type="number" id="daily_rate" name="daily_rate" min="0" step="0.01" value="<%= e.daily_rate ?? '' %>">
-        <% if (errors.daily_rate) { %><div class="field-error"><%= errors.daily_rate %></div><% } %>
+        <% if (errors.daily_rate) { %><div class="field-error"><%= t(errors.daily_rate) %></div><% } %>
       </div>
       <div class="<%= errors.deposit_per_unit ? 'has-error' : '' %>">
-        <label for="deposit_per_unit">Deposit per unit (SAR) *</label>
+        <label for="deposit_per_unit"><%= t('Deposit per unit (SAR)') %> *</label>
         <input type="number" id="deposit_per_unit" name="deposit_per_unit" min="0" step="0.01" value="<%= e.deposit_per_unit ?? '' %>">
-        <% if (errors.deposit_per_unit) { %><div class="field-error"><%= errors.deposit_per_unit %></div><% } %>
+        <% if (errors.deposit_per_unit) { %><div class="field-error"><%= t(errors.deposit_per_unit) %></div><% } %>
       </div>
     </div>
-    <label for="condition_notes">Condition notes</label>
-    <textarea id="condition_notes" name="condition_notes" rows="2"><%= e.condition_notes || '' %></textarea>
-    <p class="actions">
-      <button class="btn" type="submit">Save</button>
-      <a class="btn secondary" href="/equipment">Cancel</a>
-    </p>
-    <p class="muted small">Price changes apply to new bookings; existing bookings keep the price they were confirmed with.</p>
+    <label for="condition_notes"><%= t('Condition notes') %></label>
+    <textarea id="condition_notes" name="condition_notes" rows="2" dir="auto"><%= e.condition_notes || '' %></textarea>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn" type="submit"><%- icon('check') %><%= t('Save') %></button>
+      <a class="btn secondary" href="/equipment"><%= t('Cancel') %></a>
+    </div>
+    <p class="muted small"><%= t('Price changes apply to new bookings; existing bookings keep the price they were confirmed with.') %></p>
   </form>
 </div>
 <%- include('../partials/footer') %>

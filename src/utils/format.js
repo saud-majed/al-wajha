@@ -14,20 +14,27 @@ function num2(n) {
   return round2(n || 0).toFixed(2);
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = {
+  en: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+  ar: ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'],
+};
 
-function fmtDate(d) {
+function monthName(m, lang = 'en') {
+  return (MONTHS[lang] || MONTHS.en)[Number(m) - 1];
+}
+
+function fmtDate(d, lang = 'en') {
   if (!d) return '';
   const s = String(d).slice(0, 10);
   const [y, m, day] = s.split('-');
   if (!y || !m || !day) return s;
-  return `${day} ${MONTHS[Number(m) - 1]} ${y}`;
+  return `${day} ${monthName(m, lang)} ${y}`;
 }
 
-function fmtDateTime(ts) {
+function fmtDateTime(ts, lang = 'en') {
   if (!ts) return '';
   const s = String(ts).replace('T', ' ');
-  return `${fmtDate(s.slice(0, 10))} ${s.slice(11, 16)}`;
+  return `${fmtDate(s.slice(0, 10), lang)} ${s.slice(11, 16)}`;
 }
 
 function bookingNo(id) {
@@ -46,9 +53,11 @@ function statusClass(status) {
   return 's-' + String(status || '').toLowerCase().replace(/[^a-z]+/g, '-');
 }
 
-function badge(status) {
-  const safe = String(status || '').replace(/[<>&"]/g, '');
-  return `<span class="badge ${statusClass(status)}">${safe}</span>`;
+function badge(status, lang = 'en') {
+  // Lazy require avoids a circular import (i18n -> ar dictionary only).
+  const { translate } = require('../i18n');
+  const safe = translate(lang, String(status || '')).replace(/[<>&"]/g, '');
+  return `<span class="badge ${statusClass(status)}"><i></i>${safe}</span>`;
 }
 
-module.exports = { round2, money, num2, fmtDate, fmtDateTime, bookingNo, invoiceNo, pct, badge, statusClass };
+module.exports = { round2, money, num2, fmtDate, fmtDateTime, monthName, bookingNo, invoiceNo, pct, badge, statusClass };

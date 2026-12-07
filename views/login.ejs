@@ -1,20 +1,52 @@
-<%- include('partials/header') %>
-<div class="login-wrap">
-  <div class="card">
-    <h1>Sign in</h1>
-    <% if (error) { %><div class="flash error"><%= error %></div><% } %>
-    <form method="post" action="/login" class="stack">
-      <input type="hidden" name="next" value="<%= next %>">
-      <label for="username">Username</label>
-      <input type="text" id="username" name="username" value="<%= username %>" autocomplete="username" required autofocus>
-      <label for="password">Password</label>
-      <input type="password" id="password" name="password" autocomplete="current-password" required>
-      <p><button class="btn" type="submit">Sign in</button></p>
-    </form>
-  </div>
-  <div class="card demo-accounts muted">
-    Demo accounts (course project): <code>instructor</code> and <code>manager</code> (role: manager), <code>staff</code> (role: staff).
-    Passwords are in the README.
-  </div>
+<!DOCTYPE html>
+<html lang="<%= lang %>" dir="<%= dir %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= t('Sign in') %> · <%= t('Al-Wajha Event Rentals') %></title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="auth">
+  <section class="auth-panel">
+    <div class="sb-brand" style="padding:0">
+      <span class="sb-logo">و</span>
+      <span><strong><%= t('Al-Wajha') %></strong><span><%= t('Event Rentals · Riyadh') %></span></span>
+    </div>
+    <div>
+      <h1><%= t('From silos to one system.') %></h1>
+      <p><%= t('Bookings, inventory, invoices, logistics and WhatsApp messages in one place: one click updates every module.') %></p>
+      <ul class="auth-points">
+        <li><%- icon('equipment') %><%= t('Live equipment availability, no double bookings') %></li>
+        <li><%- icon('invoices') %><%= t('Invoices with 15% VAT and deposits created automatically') %></li>
+        <li><%- icon('logistics') %><%= t('Delivery and pickup tasks scheduled for the team') %></li>
+        <li><%- icon('whatsapp') %><%= t('Customer updates ready to send on WhatsApp') %></li>
+      </ul>
+    </div>
+    <div class="small" style="color:#7fb3a6"><%= t('MIS 354 – From Silos to Systems · Al-Wajha Event Rentals (fictional) · Riyadh') %></div>
+  </section>
+  <section class="auth-form">
+    <div class="lang-switch" role="group" aria-label="Language / اللغة">
+      <a href="/lang/en" class="<%= lang === 'en' ? 'on' : '' %>" lang="en">EN</a>
+      <a href="/lang/ar" class="<%= lang === 'ar' ? 'on' : '' %>" lang="ar">عربي</a>
+    </div>
+    <div class="auth-box">
+      <h2><%= t('Welcome back') %></h2>
+      <p class="muted" style="margin-top:0"><%= t('Sign in to continue') %></p>
+      <% if (error) { %><div class="flash error"><%- icon('alert') %><div><%= t(error) %></div></div><% } %>
+      <form method="post" action="/login" class="stack">
+        <input type="hidden" name="next" value="<%= next %>">
+        <label for="username"><%= t('Username') %></label>
+        <input type="text" id="username" name="username" value="<%= username %>" autocomplete="username" dir="ltr" required autofocus>
+        <label for="password"><%= t('Password') %></label>
+        <input type="password" id="password" name="password" autocomplete="current-password" dir="ltr" required>
+        <p><button class="btn block" type="submit"><%= t('Sign in') %></button></p>
+      </form>
+      <div class="demo-accounts">
+        <%= t('Demo accounts (course project):') %> <code>instructor</code> · <code>manager</code> (<%= t('manager') %>), <code>staff</code> (<%= t('staff') %>). <%= t('Passwords are in the README.') %>
+      </div>
+    </div>
+  </section>
 </div>
-<%- include('partials/footer') %>
+</body>
+</html>

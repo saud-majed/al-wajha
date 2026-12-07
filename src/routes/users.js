@@ -4,6 +4,7 @@ const db = require('../db');
 const { ah, managerOnly } = require('../middleware/auth');
 const { insertId } = require('../services/chain');
 const { nowStamp } = require('../utils/dates');
+const { L } = require('../i18n');
 
 const router = express.Router();
 router.use(managerOnly);
@@ -30,7 +31,7 @@ router.post('/', ah(async (req, res) => {
   if (password.length < 8) errors.password = 'Password must be at least 8 characters.';
   if (Object.keys(errors).length) return render(res, 422, v, errors);
   await insertId(db, 'users', { ...v, password_hash: await bcrypt.hash(password, 10), created_at: nowStamp() });
-  req.flash('success', `User "${v.username}" (${v.role}) created.`);
+  req.flash('success', L('User "{user}" ({role}) created.', { user: v.username, role: L(v.role) }));
   return res.redirect('/users');
 }));
 

@@ -1,7 +1,7 @@
 <%- include('partials/header') %>
-<div class="card">
-  <h1>403 – Access denied</h1>
-  <p>Your role (<strong><%= currentUser ? currentUser.role : 'guest' %></strong>) is not allowed to open this page. Dashboard, invoices, revenue figures, price editing, exports and user management are for managers only.</p>
-  <p><a class="btn secondary" href="/">Back to start</a></p>
+<div class="card" style="max-width:640px">
+  <div class="card-head"><h2><%- icon('shield') %><%= t('403 – Access denied') %></h2></div>
+  <p><%= t('Your role ({role}) is not allowed to open this page. Dashboard, invoices, revenue figures, price editing, exports and user management are for managers only.', { role: currentUser ? t(currentUser.role) : t('guest') }) %></p>
+  <a class="btn secondary" href="/"><%= t('Back to start') %></a>
 </div>
 <%- include('partials/footer') %>

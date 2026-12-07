@@ -1,44 +1,56 @@
 <%- include('../partials/header') %>
 <div class="page-head">
-  <h1><bdi><%= c.name %></bdi></h1>
+  <div><h1><bdi><%= c.name %></bdi></h1><div class="sub"><%= c.company || t('Individual customer') %> · <%= t(c.city) %></div></div>
   <div class="actions">
-    <a class="btn" href="/bookings/new?customer_id=<%= c.id %>">+ New booking</a>
-    <a class="btn secondary" href="/customers/<%= c.id %>/edit">Edit</a>
+    <a class="btn secondary" href="/customers/<%= c.id %>/edit"><%= t('Edit') %></a>
+    <a class="btn" href="/bookings/new?customer_id=<%= c.id %>"><%- icon('plus') %><%= t('New booking') %></a>
   </div>
 </div>
-<div class="card">
-  <dl class="facts">
-    <dt>Company</dt><dd><%= c.company || '—' %></dd>
-    <dt>Phone</dt><dd><%= c.phone %> <a class="small" target="_blank" rel="noopener" href="https://wa.me/966<%= c.phone.slice(1) %>">WhatsApp</a></dd>
-    <dt>Email</dt><dd><%= c.email %></dd>
-    <dt>City</dt><dd><%= c.city %></dd>
-    <dt>Customer since</dt><dd><%= fmtDateTime(c.created_at) %></dd>
-  </dl>
-</div>
-<div class="card">
-  <h2>Bookings</h2>
-  <div class="table-wrap"><table>
-    <thead><tr><th>Booking</th><th>Event</th><th>Dates</th><th>Status</th><% if (isManager) { %><th class="num">Total</th><th>Payment</th><% } %></tr></thead>
-    <tbody>
-    <% bookings.forEach(b => { %>
-      <tr>
-        <td><a href="/bookings/<%= b.id %>"><%= bookingNo(b.id) %></a></td>
-        <td><%= b.event_type %><div class="muted small"><%= b.event_location %></div></td>
-        <td class="nowrap small"><%= fmtDate(b.start_date) %> → <%= fmtDate(b.end_date) %></td>
-        <td><%- badge(b.status) %></td>
-        <% if (isManager) { %><td class="num"><%= money(b.total) %></td><td><%- badge(b.payment_status) %></td><% } %>
-      </tr>
-    <% }) %>
-    <% if (!bookings.length) { %><tr><td colspan="6" class="muted">No bookings yet.</td></tr><% } %>
-    </tbody>
-  </table></div>
-</div>
-<div class="card">
-  <h2>Recent notifications</h2>
-  <% notifications.forEach(n => { %>
-    <p><%- badge(n.status) %> <span class="muted small"><%= fmtDateTime(n.created_at) %></span><br><span class="msg"><%= n.message %></span></p>
-  <% }) %>
-  <% if (!notifications.length) { %><p class="muted">None.</p><% } %>
-  <p><a href="/notifications">Go to Notifications module →</a></p>
+<div class="with-aside">
+  <div>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('bookings') %><%= t('Bookings') %></h2></div>
+      <div class="table-wrap"><table>
+        <thead><tr><th><%= t('Booking') %></th><th><%= t('Event') %></th><th><%= t('Dates') %></th><th><%= t('Status') %></th><% if (isManager) { %><th class="num"><%= t('Total') %></th><th><%= t('Payment') %></th><% } %></tr></thead>
+        <tbody>
+        <% bookings.forEach((b) => { %>
+          <tr>
+            <td><a href="/bookings/<%= b.id %>"><strong><%= bookingNo(b.id) %></strong></a></td>
+            <td><%= t(b.event_type) %><div class="muted small"><%= b.event_location %></div></td>
+            <td class="nowrap small"><%= fmtDate(b.start_date) %> → <%= fmtDate(b.end_date) %></td>
+            <td><%- badge(b.status) %></td>
+            <% if (isManager) { %><td class="num"><%= money(b.total) %></td><td><%- badge(b.payment_status) %></td><% } %>
+          </tr>
+        <% }) %>
+        <% if (!bookings.length) { %><tr><td colspan="6" class="muted"><%= t('No bookings yet.') %></td></tr><% } %>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('whatsapp') %><%= t('Recent notifications') %></h2><a class="small" href="/notifications"><%= t('Open Notifications module') %> →</a></div>
+      <ul class="agenda">
+      <% notifications.forEach((n) => { %>
+        <li><span class="what" style="flex:1"><strong><%- badge(n.status) %> <span class="muted small"><%= fmtDateTime(n.created_at) %></span></strong><div class="msg" dir="auto" style="white-space:pre-line;overflow:visible"><%= n.message %></div></span></li>
+      <% }) %>
+      </ul>
+      <% if (!notifications.length) { %><p class="empty"><%= t('None.') %></p><% } %>
+    </div>
+  </div>
+  <aside class="aside">
+    <div class="card">
+      <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px">
+        <span class="avatar" style="width:46px;height:46px;font-size:18px"><%= (c.name || '?').trim().charAt(0) %></span>
+        <div><strong><bdi><%= c.name %></bdi></strong><div class="small muted"><%= c.company || t('Individual customer') %></div></div>
+      </div>
+      <dl class="facts">
+        <dt><%= t('Phone') %></dt><dd dir="ltr" style="text-align:start"><%= c.phone %></dd>
+        <dt><%= t('Email') %></dt><dd><%= c.email %></dd>
+        <dt><%= t('City') %></dt><dd><%= t(c.city) %></dd>
+        <dt><%= t('Customer since') %></dt><dd><%= fmtDate(c.created_at) %></dd>
+        <dt><%= t('Bookings') %></dt><dd><%= bookings.length %></dd>
+      </dl>
+      <p style="margin-bottom:0"><a class="btn wa block" target="_blank" rel="noopener" href="https://wa.me/966<%= c.phone.slice(1) %>"><%- icon('whatsapp') %><%= t('Open WhatsApp chat') %></a></p>
+    </div>
+  </aside>
 </div>
 <%- include('../partials/footer') %>

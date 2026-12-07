@@ -1,32 +1,32 @@
 <%- include('../partials/header') %>
 <div class="page-head">
-  <h1>Bookings</h1>
-  <a class="btn" href="/bookings/new">+ New booking</a>
+  <div><h1><%= t('Bookings') %></h1><div class="sub"><%= t('{n} bookings', { n: bookings.length }) %></div></div>
+  <a class="btn" href="/bookings/new"><%- icon('plus') %><%= t('New booking') %></a>
 </div>
 <div class="filters">
-  <a href="/bookings" class="<%= !status ? 'active' : '' %>">All</a>
-  <% statuses.forEach(s => { %><a href="/bookings?status=<%= encodeURIComponent(s) %>" class="<%= status === s ? 'active' : '' %>"><%= s %></a><% }) %>
-  <form class="inline-form" method="get" action="/bookings" style="margin-left:auto">
+  <a href="/bookings" class="<%= !status ? 'active' : '' %>"><%= t('All') %></a>
+  <% statuses.forEach((s) => { %><a href="/bookings?status=<%= encodeURIComponent(s) %>" class="<%= status === s ? 'active' : '' %>"><%= t(s) %></a><% }) %>
+  <form class="inline-form push" method="get" action="/bookings">
     <% if (status) { %><input type="hidden" name="status" value="<%= status %>"><% } %>
-    <input type="text" name="q" value="<%= q %>" placeholder="Customer, location or BK-number">
-    <button class="btn secondary small" type="submit">Search</button>
+    <span class="search-box"><%- icon('search') %><input type="text" name="q" value="<%= q %>" placeholder="<%= t('Customer, location or BK-number') %>"></span>
+    <button class="btn secondary small" type="submit"><%= t('Search') %></button>
   </form>
 </div>
-<div class="table-wrap"><table>
-  <thead><tr><th>Booking</th><th>Customer</th><th>Event</th><th>Start</th><th>End</th><th>Status</th><% if (isManager) { %><th class="num">Invoice total</th><th>Payment</th><% } %></tr></thead>
+<div class="table-card table-wrap"><table>
+  <thead><tr><th><%= t('Booking') %></th><th><%= t('Customer') %></th><th><%= t('Event') %></th><th><%= t('Start') %></th><th><%= t('End') %></th><th><%= t('Status') %></th><% if (isManager) { %><th class="num"><%= t('Invoice total') %></th><th><%= t('Payment') %></th><% } %></tr></thead>
   <tbody>
-  <% bookings.forEach(b => { %>
+  <% bookings.forEach((b) => { %>
     <tr>
       <td><a href="/bookings/<%= b.id %>"><strong><%= bookingNo(b.id) %></strong></a></td>
       <td><a href="/customers/<%= b.customer_id %>"><bdi><%= b.customer_name %></bdi></a><% if (b.company) { %><div class="muted small"><%= b.company %></div><% } %></td>
-      <td><%= b.event_type %><div class="muted small"><%= b.event_location %></div></td>
+      <td><%= t(b.event_type) %><div class="muted small"><%= b.event_location %></div></td>
       <td class="nowrap"><%= fmtDate(b.start_date) %></td>
       <td class="nowrap"><%= fmtDate(b.end_date) %></td>
       <td><%- badge(b.status) %></td>
       <% if (isManager) { %><td class="num"><%= money(b.total) %></td><td><%- badge(b.payment_status) %></td><% } %>
     </tr>
   <% }) %>
-  <% if (!bookings.length) { %><tr><td colspan="8" class="muted">No bookings found.</td></tr><% } %>
+  <% if (!bookings.length) { %><tr><td colspan="8" class="muted"><%= t('No bookings found.') %></td></tr><% } %>
   </tbody>
 </table></div>
 <%- include('../partials/footer') %>

@@ -1,33 +1,43 @@
 <%- include('../partials/header') %>
-<h1>Users</h1>
-<div class="grid grid-2">
-  <div class="card">
-    <h2>Accounts</h2>
-    <table><thead><tr><th>Username</th><th>Full name</th><th>Role</th><th>Created</th></tr></thead><tbody>
-    <% users.forEach(u => { %><tr><td><%= u.username %></td><td><%= u.full_name %></td><td><%- badge(u.role) %></td><td class="small"><%= fmtDate(u.created_at) %></td></tr><% }) %>
-    </tbody></table>
-    <p class="muted small"><strong>Manager:</strong> everything. <strong>Staff:</strong> customers, bookings, logistics, mark out/returned, notifications – no dashboard, invoices, revenue, price editing or exports.</p>
+<div class="page-head"><div><h1><%= t('Users') %></h1><div class="sub"><%= t('Who can sign in, and what they can do.') %></div></div></div>
+<div class="with-aside">
+  <div>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('users') %><%= t('Accounts') %></h2></div>
+      <div class="table-wrap"><table><thead><tr><th><%= t('Username') %></th><th><%= t('Full name') %></th><th><%= t('Role') %></th><th><%= t('Created') %></th></tr></thead><tbody>
+      <% users.forEach((u) => { %><tr><td dir="ltr" style="text-align:start"><%= u.username %></td><td><%= u.full_name %></td><td><%- badge(u.role) %></td><td class="small"><%= fmtDate(u.created_at) %></td></tr><% }) %>
+      </tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('shield') %><%= t('Roles') %></h2></div>
+      <dl class="facts">
+        <dt><%- badge('manager') %></dt><dd><%= t('Everything: dashboard, invoices and payments, prices, exports and imports, users.') %></dd>
+        <dt><%- badge('staff') %></dt><dd><%= t('Customers, bookings, logistics, mark out/returned, notifications. No dashboard, invoices, revenue, price editing or exports.') %></dd>
+      </dl>
+    </div>
   </div>
-  <div class="card">
-    <h2>Add user</h2>
-    <form method="post" action="/users" class="stack" novalidate>
-      <% [['username','Username','text'],['full_name','Full name','text'],['password','Password (min 8 characters)','password']].forEach(([n,l,t]) => { %>
-        <div class="<%= errors[n] ? 'has-error' : '' %>">
-          <label for="<%= n %>"><%= l %></label>
-          <input type="<%= t %>" id="<%= n %>" name="<%= n %>" value="<%= t === 'password' ? '' : (values[n] || '') %>" autocomplete="off">
-          <% if (errors[n]) { %><div class="field-error"><%= errors[n] %></div><% } %>
+  <aside class="aside">
+    <div class="card">
+      <div class="card-head"><h2><%- icon('plus') %><%= t('Add user') %></h2></div>
+      <form method="post" action="/users" class="stack" novalidate>
+        <% [['username', 'Username', 'text'], ['full_name', 'Full name', 'text'], ['password', 'Password (min 8 characters)', 'password']].forEach(([n, l, ty]) => { %>
+          <div class="<%= errors[n] ? 'has-error' : '' %>">
+            <label for="<%= n %>"><%= t(l) %></label>
+            <input type="<%= ty %>" id="<%= n %>" name="<%= n %>" value="<%= ty === 'password' ? '' : (values[n] || '') %>" autocomplete="off" <%- n === 'full_name' ? 'dir="auto"' : 'dir="ltr"' %>>
+            <% if (errors[n]) { %><div class="field-error"><%= t(errors[n]) %></div><% } %>
+          </div>
+        <% }) %>
+        <div class="<%= errors.role ? 'has-error' : '' %>">
+          <label for="role"><%= t('Role') %></label>
+          <select id="role" name="role">
+            <option value="staff" <%= values.role === 'staff' ? 'selected' : '' %>><%= t('staff') %></option>
+            <option value="manager" <%= values.role === 'manager' ? 'selected' : '' %>><%= t('manager') %></option>
+          </select>
+          <% if (errors.role) { %><div class="field-error"><%= t(errors.role) %></div><% } %>
         </div>
-      <% }) %>
-      <div class="<%= errors.role ? 'has-error' : '' %>">
-        <label for="role">Role</label>
-        <select id="role" name="role">
-          <option value="staff" <%= values.role === 'staff' ? 'selected' : '' %>>staff</option>
-          <option value="manager" <%= values.role === 'manager' ? 'selected' : '' %>>manager</option>
-        </select>
-        <% if (errors.role) { %><div class="field-error"><%= errors.role %></div><% } %>
-      </div>
-      <p><button class="btn" type="submit">Create user</button></p>
-    </form>
-  </div>
+        <p style="margin-bottom:0"><button class="btn block" type="submit"><%= t('Create user') %></button></p>
+      </form>
+    </div>
+  </aside>
 </div>
 <%- include('../partials/footer') %>

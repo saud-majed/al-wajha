@@ -1,19 +1,19 @@
 <%- include('../partials/header') %>
-<h1>Exports &amp; imports</h1>
+<div class="page-head"><div><h1><%= t('Exports & imports') %></h1><div class="sub"><%= t('Connect the system to Excel.') %></div></div></div>
 <div class="grid grid-2">
   <div class="card">
-    <h2>CSV exports (open in Excel)</h2>
-    <p class="muted small">UTF-8 with BOM so Arabic customer names display correctly in Excel. Money columns are plain numbers so you can sum them.</p>
-    <ul>
-      <li><a href="/exports/invoices.csv">Invoices</a> – all invoices with VAT, paid, balance and deposit status</li>
-      <li><a href="/exports/bookings.csv">Bookings</a> – every booking with its items and status</li>
-      <li><a href="/exports/utilization.csv">Equipment utilization</a> – today and this month, per item</li>
+    <div class="card-head"><h2><%- icon('exports') %><%= t('CSV exports (open in Excel)') %></h2></div>
+    <p class="muted small"><%= t('UTF-8 with BOM so Arabic customer names display correctly in Excel. Money columns are plain numbers so you can sum them.') %></p>
+    <ul class="agenda">
+      <li><span class="when"><%- icon('invoices') %></span><span class="what" style="flex:1"><strong><a href="/exports/invoices.csv"><%= t('Invoices') %></a></strong><div><%= t('All invoices with VAT, paid, balance and deposit status') %></div></span></li>
+      <li><span class="when"><%- icon('bookings') %></span><span class="what" style="flex:1"><strong><a href="/exports/bookings.csv"><%= t('Bookings') %></a></strong><div><%= t('Every booking with its items and status') %></div></span></li>
+      <li><span class="when"><%- icon('gauge') %></span><span class="what" style="flex:1"><strong><a href="/exports/utilization.csv"><%= t('Equipment utilization') %></a></strong><div><%= t('Today and this month, per item') %></div></span></li>
     </ul>
   </div>
   <div class="card">
-    <h2>CSV import</h2>
-    <p>Add many equipment items at once from a spreadsheet, with row-by-row validation.</p>
-    <p><a class="btn secondary" href="/equipment/import">Import equipment →</a></p>
+    <div class="card-head"><h2><%- icon('upload') %><%= t('CSV import') %></h2></div>
+    <p><%= t('Add many items at once from a spreadsheet, with row-by-row validation.') %></p>
+    <a class="btn" href="/equipment/import"><%- icon('upload') %><%= t('Import equipment') %> →</a>
   </div>
 </div>
 <%- include('../partials/footer') %>

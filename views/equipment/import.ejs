@@ -1,40 +1,50 @@
 <%- include('../partials/header') %>
-<h1>Import equipment from CSV</h1>
-<div class="card">
-  <p>Upload a CSV file (UTF-8, comma-separated) with this header row:</p>
-  <p><code><%= headers.join(',') %></code></p>
-  <ul class="small">
-    <li><strong>category</strong> must be one of: <%= categories.join(', ') %></li>
-    <li><strong>total_qty</strong> whole number ≥ 1; <strong>daily_rate</strong> and <strong>deposit_per_unit</strong> numbers ≥ 0 (SAR)</li>
-    <li>Rows with a name that already exists are rejected. Valid rows are added, invalid rows are listed below with the reason.</li>
-  </ul>
-  <p><a href="/equipment/import/template.csv">Download a template CSV</a></p>
-  <% if (error) { %><div class="flash error"><%= error %></div><% } %>
-  <form method="post" action="/equipment/import" enctype="multipart/form-data" class="inline-form">
-    <input type="file" name="file" accept=".csv,text/csv" required>
-    <button class="btn" type="submit">Upload &amp; import</button>
-  </form>
-</div>
+<div class="page-head"><div><h1><%= t('Import equipment from CSV') %></h1><div class="sub"><%= t('Add many items at once from a spreadsheet, with row-by-row validation.') %></div></div></div>
+<div class="with-aside">
+  <div>
+    <div class="card">
+      <div class="card-head"><h2><%- icon('upload') %><%= t('Upload file') %></h2></div>
+      <% if (error) { %><div class="flash error"><%- icon('alert') %><div><%= t(error) %></div></div><% } %>
+      <form method="post" action="/equipment/import" enctype="multipart/form-data" class="inline-form">
+        <input type="file" name="file" accept=".csv,text/csv" required style="max-width:340px">
+        <button class="btn" type="submit"><%- icon('upload') %><%= t('Upload & import') %></button>
+      </form>
+    </div>
 
-<% if (result) { %>
-<div class="card">
-  <h2>Import summary – <%= result.filename %></h2>
-  <p><strong><%= result.total %></strong> data rows read ·
-     <span class="badge s-paid"><%= result.added.length %> added</span>
-     <span class="badge s-unpaid"><%= result.rejected.length %> rejected</span></p>
-  <% if (result.added.length) { %>
-    <h3>Added</h3>
-    <table><thead><tr><th>CSV line</th><th>Item</th><th class="num">Qty</th></tr></thead><tbody>
-    <% result.added.forEach(a => { %><tr><td><%= a.line %></td><td><%= a.name %></td><td class="num"><%= a.total_qty %></td></tr><% }) %>
-    </tbody></table>
-  <% } %>
-  <% if (result.rejected.length) { %>
-    <h3>Rejected</h3>
-    <table><thead><tr><th>CSV line</th><th>Item</th><th>Reason</th></tr></thead><tbody>
-    <% result.rejected.forEach(r => { %><tr><td><%= r.line %></td><td><%= r.name %></td><td class="field-error"><%= r.reasons.join(' ') %></td></tr><% }) %>
-    </tbody></table>
-  <% } %>
-  <p><a href="/equipment">Go to equipment list →</a></p>
+    <% if (result) { %>
+    <div class="card">
+      <div class="card-head"><h2><%= t('Import summary') %> – <span dir="ltr"><%= result.filename %></span></h2></div>
+      <p><%= t('{n} data rows read', { n: result.total }) %> ·
+         <span class="badge s-paid"><i></i><%= t('{n} added', { n: result.added.length }) %></span>
+         <span class="badge s-unpaid"><i></i><%= t('{n} rejected', { n: result.rejected.length }) %></span></p>
+      <% if (result.added.length) { %>
+        <h3><%= t('Added') %></h3>
+        <div class="table-wrap"><table><thead><tr><th><%= t('CSV line') %></th><th><%= t('Item') %></th><th class="num"><%= t('Qty') %></th></tr></thead><tbody>
+        <% result.added.forEach((a) => { %><tr><td><%= a.line %></td><td><%= a.name %></td><td class="num"><%= a.total_qty %></td></tr><% }) %>
+        </tbody></table></div>
+      <% } %>
+      <% if (result.rejected.length) { %>
+        <h3><%= t('Rejected') %></h3>
+        <div class="table-wrap"><table><thead><tr><th><%= t('CSV line') %></th><th><%= t('Item') %></th><th><%= t('Reason') %></th></tr></thead><tbody>
+        <% result.rejected.forEach((r) => { %><tr><td><%= r.line %></td><td><%= r.name %></td><td class="field-error"><%= t(r.reasons) %></td></tr><% }) %>
+        </tbody></table></div>
+      <% } %>
+      <p><a href="/equipment"><%= t('Go to equipment list') %> →</a></p>
+    </div>
+    <% } %>
+  </div>
+  <aside class="aside">
+    <div class="card">
+      <div class="card-head"><h2><%= t('File format') %></h2></div>
+      <p class="small"><%= t('UTF-8 CSV, comma-separated, with this header row:') %></p>
+      <p><code><%= headers.join(',') %></code></p>
+      <ul class="small" style="padding-inline-start:18px">
+        <li><%= t('category must be one of: {list}', { list: categories.map((c) => t(c)).join(lang === 'ar' ? '، ' : ', ') }) %></li>
+        <li><%= t('total_qty is a whole number ≥ 1; daily_rate and deposit_per_unit are numbers ≥ 0 (SAR)') %></li>
+        <li><%= t('Rows with a name that already exists are rejected.') %></li>
+      </ul>
+      <a class="btn secondary block" href="/equipment/import/template.csv"><%- icon('exports') %><%= t('Download a template CSV') %></a>
+    </div>
+  </aside>
 </div>
-<% } %>
 <%- include('../partials/footer') %>

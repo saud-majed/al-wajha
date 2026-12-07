@@ -4,6 +4,7 @@ const { ah } = require('../middleware/auth');
 const { isValidPhone, isValidEmail } = require('../utils/phone');
 const { nowStamp } = require('../utils/dates');
 const { insertId } = require('../services/chain');
+const { L } = require('../i18n');
 
 const router = express.Router();
 
@@ -55,7 +56,7 @@ router.post('/', ah(async (req, res) => {
   if (Object.keys(errors).length) return res.status(422).render('customers/form', { title: 'New customer', c, errors, action: '/customers' });
   const row = { ...c, company: c.company || null, created_at: nowStamp() };
   const id = await insertId(db, 'customers', row);
-  req.flash('success', `Customer "${c.name}" added.`);
+  req.flash('success', L('Customer "{name}" added.', { name: c.name }));
   return res.redirect(req.body.return_to === 'booking' ? `/bookings/new?customer_id=${id}` : `/customers/${id}`);
 }));
 

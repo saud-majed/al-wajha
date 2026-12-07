@@ -1,16 +1,22 @@
 <%- include('../partials/header') %>
 <div class="page-head">
-  <h1>Invoices</h1>
-  <a class="btn secondary" href="/exports/invoices.csv">Export CSV</a>
+  <div><h1><%= t('Invoices') %></h1><div class="sub"><%= t('{n} invoices', { n: invoices.length }) %></div></div>
+  <a class="btn secondary" href="/exports/invoices.csv"><%- icon('exports') %><%= t('Export CSV') %></a>
+</div>
+<div class="kpis">
+  <div class="kpi"><div class="kpi-top"><span class="label"><%= t('Invoiced') %></span><span class="chip"><%- icon('invoices') %></span></div><div class="value"><%= money(totals.total) %></div><div class="sub"><%= t('Excluding cancelled bookings') %></div></div>
+  <div class="kpi"><div class="kpi-top"><span class="label"><%= t('Collected') %></span><span class="chip"><%- icon('wallet') %></span></div><div class="value"><%= money(totals.paid) %></div>
+    <div class="meter"><span style="width:<%= totals.total ? Math.min(100, totals.paid / totals.total * 100).toFixed(1) : 0 %>%"></span></div></div>
+  <div class="kpi"><div class="kpi-top"><span class="label"><%= t('Balance due') %></span><span class="chip red"><%- icon('alert') %></span></div><div class="value"><%= money(totals.total - totals.paid) %></div><div class="sub"><%= t('Unpaid') %> + <%= t('Partially paid') %></div></div>
 </div>
 <div class="filters">
-  <a href="/invoices" class="<%= !status ? 'active' : '' %>">All</a>
-  <% statuses.forEach(s => { %><a href="/invoices?status=<%= encodeURIComponent(s) %>" class="<%= status === s ? 'active' : '' %>"><%= s %></a><% }) %>
+  <a href="/invoices" class="<%= !status ? 'active' : '' %>"><%= t('All') %></a>
+  <% statuses.forEach((s) => { %><a href="/invoices?status=<%= encodeURIComponent(s) %>" class="<%= status === s ? 'active' : '' %>"><%= t(s) %></a><% }) %>
 </div>
-<div class="table-wrap"><table>
-  <thead><tr><th>Invoice</th><th>Booking</th><th>Customer</th><th>Issued</th><th class="num">Subtotal</th><th class="num">VAT</th><th class="num">Total</th><th class="num">Paid</th><th>Payment</th><th class="num">Deposit</th><th>Deposit status</th></tr></thead>
+<div class="table-card table-wrap"><table>
+  <thead><tr><th><%= t('Invoice') %></th><th><%= t('Booking') %></th><th><%= t('Customer') %></th><th><%= t('Issued') %></th><th class="num"><%= t('Subtotal') %></th><th class="num"><%= t('VAT') %></th><th class="num"><%= t('Total') %></th><th class="num"><%= t('Paid') %></th><th><%= t('Payment') %></th><th class="num"><%= t('Deposit') %></th><th><%= t('Deposit status') %></th></tr></thead>
   <tbody>
-  <% invoices.forEach(i => { %>
+  <% invoices.forEach((i) => { %>
     <tr style="<%= i.booking_status === 'Cancelled' ? 'opacity:.55' : '' %>">
       <td><a href="/invoices/<%= i.id %>"><strong><%= invoiceNo(i.id) %></strong></a></td>
       <td><a href="/bookings/<%= i.booking_id %>"><%= bookingNo(i.booking_id) %></a><div><%- badge(i.booking_status) %></div></td>
@@ -26,6 +32,5 @@
     </tr>
   <% }) %>
   </tbody>
-  <tfoot><tr><td colspan="6">Totals (excluding cancelled bookings)</td><td class="num"><%= money(totals.total) %></td><td class="num"><%= money(totals.paid) %></td><td colspan="3">Balance: <%= money(totals.total - totals.paid) %></td></tr></tfoot>
 </table></div>
 <%- include('../partials/footer') %>

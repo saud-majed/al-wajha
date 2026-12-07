@@ -46,7 +46,7 @@ router.post('/:id/payments', ah(async (req, res) => {
     await chain.recordPayment(db, id, { amount: req.body.amount, method: req.body.method, note: req.body.note });
     req.flash('success', 'Payment recorded: invoice updated and a receipt message queued for the customer.');
   } catch (err) {
-    if (err instanceof chain.ValidationError || err instanceof chain.ChainError) req.flash('error', err.message);
+    if (err instanceof chain.ValidationError || err instanceof chain.ChainError) req.flash('error', err.l || err.message);
     else throw err;
   }
   res.redirect(req.body.return_to === 'booking' && req.body.booking_id ? `/bookings/${Number(req.body.booking_id)}` : `/invoices/${id}`);

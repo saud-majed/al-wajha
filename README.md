@@ -53,6 +53,26 @@ Passwords are hashed with bcrypt. You can override them with `SEED_INSTRUCTOR_PA
 - **Manager:** everything, including the dashboard, invoices and payments, equipment prices, CSV export and import, and users.
 - **Staff:** customers, creating bookings, logistics, mark out / returned, and notifications. Manager pages are hidden from the menu **and** return HTTP 403 on the server.
 
+## Arabic / English
+
+Use the **EN | عربي** switch at the top of every page, including the login page. Arabic switches the whole layout to right-to-left: the sidebar moves to the right, and dates use Arabic month names. Amounts show as `1,250.00 ر.س` in Arabic and `SAR 1,250.00` in English. The choice is stored in a `lang` cookie.
+
+- Translations live in `src/i18n/ar.js`, keyed by the English text.
+- Messages that contain values (for example the "not enough units" error) are built with `L('template {x}', params)`, so they are translated when they are displayed.
+- `node scripts/check-i18n.js` lists any UI text that has no Arabic translation yet (currently 0).
+- Customer WhatsApp messages and CSV headers stay in English, because they are data for customers and for Excel.
+
+## Layout
+
+There is a sidebar with grouped navigation, and on small screens it collapses behind a menu button. The top bar has the language switch and a "New booking" button. The detail pages have a **side panel**:
+- **Dashboard:** today's agenda and the latest bookings.
+- **Booking:** a status stepper, the actions, the invoice and the customer.
+- **New booking:** a live quote and the chain steps.
+- **Invoice:** the amounts and a payment form.
+- **Customer and import pages:** the customer's details, or the CSV file rules.
+
+The dashboard has six KPI cards, a 6-month revenue chart, a 14-day utilization chart, bookings by status, and the low-availability list.
+
 ## Tech
 
 Node.js, Express, EJS (server-rendered) and plain CSS. Data goes through Knex: **PostgreSQL when `DATABASE_URL` is set**, otherwise a local **SQLite** file (`data/alwajha.sqlite3`). Both use the same migration and seed. Logins use express-session, with sessions stored in the database, and bcrypt.
@@ -123,7 +143,8 @@ src/
   services/availability.js  per-day availability, low-stock
   services/dashboard.js     live KPIs
   routes/              one router per module
-  utils/               dates, money format, phone/WhatsApp, CSV
+  utils/               dates, money format, phone/WhatsApp, CSV, icons
+  i18n/                English/Arabic translation (ar.js dictionary)
 migrations/            schema (one migration)
 seeds/                 demo data built through the chain functions
 views/                 EJS pages

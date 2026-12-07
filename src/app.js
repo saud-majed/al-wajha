@@ -7,6 +7,8 @@ const KnexSessionStore = require('./sessionStore');
 const format = require('./utils/format');
 const { waLink } = require('./utils/phone');
 const { requireLogin } = require('./middleware/auth');
+const { icon } = require('./utils/icons');
+const { LANGS, translate, formatMoney } = require('./i18n');
 
 function createApp() {
   const app = express();
@@ -36,7 +38,40 @@ function createApp() {
     },
   }));
 
-  Object.assign(app.locals, format, { waLink });
+  Object.assign(app.locals, format, { waLink, icon });
+
+  const cookieOpts = {
+    maxAge: 365 * 24 * 60 * 60 * 1000,
+    sameSite: process.env.COOKIE_SAMESITE || (onReplit ? 'none' : 'lax'),
+    secure: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === 'true' : onReplit,
+  };
+
+  // Language (English / Arabic) from the "lang" cookie; Arabic switches the layout to right-to-left.
+  app.use((req, res, next) => {
+    const m = (req.headers.cookie || '').match(/(?:^|;\s*)lang=(en|ar)(?:;|$)/);
+    const lang = m ? m[1] : 'en';
+    req.lang = lang;
+    res.locals.lang = lang;
+    res.locals.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    res.locals.t = (x, p) => translate(lang, x, p);
+    res.locals.money = (n) => formatMoney(n, lang);
+    res.locals.fmtDate = (d) => format.fmtDate(d, lang);
+    res.locals.fmtDateTime = (d) => format.fmtDateTime(d, lang);
+    res.locals.monthName = (mm) => format.monthName(mm, lang);
+    res.locals.badge = (s) => format.badge(s, lang);
+    next();
+  });
+
+  app.get('/lang/:code', (req, res) => {
+    const code = LANGS.includes(req.params.code) ? req.params.code : 'en';
+    res.cookie('lang', code, cookieOpts);
+    let back = '/';
+    try {
+      const ref = new URL(req.get('Referer') || '', `${req.protocol}://${req.get('host')}`);
+      if (ref.host === req.get('host') && !ref.pathname.startsWith('/lang/')) back = ref.pathname + ref.search;
+    } catch (e) { /* keep "/" */ }
+    res.redirect(back);
+  });
 
   app.use((req, res, next) => {
     res.locals.currentUser = req.session.user || null;
@@ -69,7 +104,7 @@ function createApp() {
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {
     console.error(err);
-    res.status(500).render('error', { title: 'Error', message: err.message || 'Unexpected error' });
+    res.status(500).render('error', { title: 'Error', message: err.l || err.message || 'Unexpected error' });
   });
 
   return app;

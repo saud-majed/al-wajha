@@ -1,8 +1,8 @@
 <%- include('partials/header') %>
-<div class="card">
-  <h1>Something went wrong</h1>
-  <p class="muted"><%= message %></p>
-  <p>No changes were saved if this happened during a booking action (every chain runs in one transaction).</p>
-  <p><a class="btn secondary" href="/">Back to start</a></p>
+<div class="card" style="max-width:640px">
+  <div class="card-head"><h2><%- icon('alert') %><%= t('Something went wrong') %></h2></div>
+  <p class="muted"><%= t(message) %></p>
+  <p><%= t('No changes were saved if this happened during a booking action (every chain runs in one transaction).') %></p>
+  <a class="btn secondary" href="/"><%= t('Back to start') %></a>
 </div>
 <%- include('partials/footer') %>

@@ -37,7 +37,7 @@ router.post('/:id/done', ah(async (req, res, next) => {
     await chain.markOut(db, task.booking_id);
     req.flash('success', 'Delivery done: booking is now Out and the customer notification was queued.');
   } catch (err) {
-    if (err instanceof chain.ChainError) req.flash('error', err.message);
+    if (err instanceof chain.ChainError) req.flash('error', err.l || err.message);
     else throw err;
   }
   return res.redirect('/logistics');

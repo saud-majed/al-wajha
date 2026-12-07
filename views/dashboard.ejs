@@ -1,60 +1,182 @@
 <%- include('partials/header') %>
+<%
+  const maxRev = Math.max(1, ...d.revenueByMonth.map((m) => m.total));
+  // Round the axis top up to a "nice" number so gridlines read cleanly.
+  const step = Math.pow(10, Math.floor(Math.log10(maxRev)));
+  const revTop = Math.ceil(maxRev / step) * step;
+  const kfmt = (n) => (n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(n)));
+  const maxStatus = Math.max(1, ...d.statusCounts.map((s) => s.n));
+%>
 <div class="page-head">
-  <h1>Manager dashboard</h1>
+  <div>
+    <h1><%= t('Manager dashboard') %></h1>
+    <div class="sub"><%= t('Live from the database · today is {date}', { date: fmtDate(d.today) }) %></div>
+  </div>
   <div class="actions">
-    <span class="muted small">Live from the database · today is <%= fmtDate(d.today) %></span>
-    <a class="btn" href="/bookings/new">+ New booking</a>
+    <a class="btn secondary" href="/exports"><%- icon('exports') %><%= t('Exports') %></a>
+    <a class="btn" href="/bookings/new"><%- icon('plus') %><%= t('New booking') %></a>
   </div>
 </div>
 
 <div class="kpis">
-  <div class="kpi"><div class="label">Revenue this month</div><div class="value"><%= money(d.revenueThisMonth) %></div><div class="sub">Invoiced totals (excl. cancelled)</div></div>
-  <div class="kpi" style="border-left-color:#b42318"><div class="label">Outstanding unpaid</div><div class="value"><%= money(d.outstanding) %></div><div class="sub"><a href="/invoices?status=Unpaid">Unpaid</a> + <a href="/invoices?status=Partially%20paid">partially paid</a></div></div>
-  <div class="kpi" style="border-left-color:#1e40af"><div class="label">Active bookings</div><div class="value"><%= d.activeBookings %></div><div class="sub"><a href="/bookings?status=Confirmed">Confirmed</a> + <a href="/bookings?status=Out">Out</a></div></div>
-  <div class="kpi" style="border-left-color:#c8963e"><div class="label">Utilization today</div><div class="value"><%= pct(d.utilization) %></div><div class="sub"><%= d.unitsOut.toLocaleString('en-US') %> of <%= d.totalUnits.toLocaleString('en-US') %> units reserved</div></div>
-  <div class="kpi" style="border-left-color:#92400e"><div class="label">Pending logistics tasks</div><div class="value"><%= d.pendingTasks %></div><div class="sub"><a href="/logistics">Open task list</a></div></div>
-  <div class="kpi" style="border-left-color:#075985"><div class="label">Deposits currently held</div><div class="value"><%= money(d.depositsHeld) %></div><div class="sub">Refundable to customers</div></div>
+  <div class="kpi">
+    <div class="kpi-top"><span class="label"><%= t('Revenue this month') %></span><span class="chip"><%- icon('revenue') %></span></div>
+    <div class="value"><%= money(d.revenueThisMonth) %></div>
+    <div class="sub"><%= t('Invoiced totals (excl. cancelled)') %></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-top"><span class="label"><%= t('Outstanding unpaid') %></span><span class="chip red"><%- icon('invoices') %></span></div>
+    <div class="value"><%= money(d.outstanding) %></div>
+    <div class="sub"><a href="/invoices?status=Unpaid"><%= t('Unpaid') %></a> + <a href="/invoices?status=Partially%20paid"><%= t('Partially paid') %></a></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-top"><span class="label"><%= t('Active bookings') %></span><span class="chip blue"><%- icon('bookings') %></span></div>
+    <div class="value"><%= d.activeBookings %></div>
+    <div class="sub"><a href="/bookings?status=Confirmed"><%= t('Confirmed') %></a> + <a href="/bookings?status=Out"><%= t('Out') %></a></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-top"><span class="label"><%= t('Utilization today') %></span><span class="chip gold"><%- icon('gauge') %></span></div>
+    <div class="value"><%= pct(d.utilization) %></div>
+    <div class="meter" role="img" aria-label="<%= pct(d.utilization) %>"><span style="width:<%= Math.min(100, d.utilization).toFixed(1) %>%"></span></div>
+    <div class="sub"><%= t('{a} of {b} units reserved', { a: d.unitsOut.toLocaleString('en-US'), b: d.totalUnits.toLocaleString('en-US') }) %></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-top"><span class="label"><%= t('Pending logistics tasks') %></span><span class="chip gold"><%- icon('tasks') %></span></div>
+    <div class="value"><%= d.pendingTasks %></div>
+    <div class="sub"><a href="/logistics"><%= t('Open task list') %></a></div>
+  </div>
+  <div class="kpi">
+    <div class="kpi-top"><span class="label"><%= t('Deposits currently held') %></span><span class="chip blue"><%- icon('shield') %></span></div>
+    <div class="value"><%= money(d.depositsHeld) %></div>
+    <div class="sub"><%= t('Refundable to customers') %></div>
+  </div>
 </div>
 
-<div class="grid grid-2">
-  <div class="card">
-    <h2>Low availability this week</h2>
-    <p class="muted small">Items with under 20% free units on any day from <%= fmtDate(d.today) %> to the next 6 days.</p>
-    <% if (!d.lowStock.length) { %>
-      <p>All items have at least 20% free units every day this week.</p>
-    <% } else { %>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Item</th><th>Tightest day</th><th class="num">Free / total</th><th class="num">Free %</th></tr></thead>
-      <tbody>
-      <% d.lowStock.forEach(r => { %>
-        <tr>
-          <td><a href="/equipment?from=<%= r.date %>&to=<%= r.date %>"><%= r.name %></a><div class="muted small"><%= r.category %></div></td>
-          <td class="nowrap"><%= fmtDate(r.date) %></td>
-          <td class="num"><%= r.minFree %> / <%= r.total_qty %></td>
-          <td class="num low"><%= pct(r.freePct) %></td>
-        </tr>
-      <% }) %>
-      </tbody>
-    </table></div>
-    <% } %>
+<div class="dash-main">
+  <div>
+    <div class="card">
+      <div class="card-head">
+        <h2><%- icon('revenue') %><%= t('Revenue – last 6 months') %></h2>
+        <a class="small" href="/invoices"><%= t('Invoices') %> →</a>
+      </div>
+      <div class="chart" role="img" aria-label="<%= t('Revenue – last 6 months') %>">
+        <div class="chart-plot">
+          <% [1, 0.5].forEach((f) => { %>
+            <div class="gridline" style="bottom:<%= f * 100 %>%"><span><%= kfmt(revTop * f) %></span></div>
+          <% }) %>
+          <% d.revenueByMonth.forEach((m, i) => { const h = (m.total / revTop) * 100; const last = i === d.revenueByMonth.length - 1; %>
+            <div class="bar-col">
+              <% if (last || m.total === maxRev) { %><div class="val"><%= kfmt(m.total) %></div><% } %>
+              <div class="bar <%= last ? '' : 'light' %>" style="height:<%= h.toFixed(1) %>%"></div>
+              <div class="tip"><%= monthName(m.month.slice(5)) %> <%= m.month.slice(0, 4) %>: <%= money(m.total) %></div>
+            </div>
+          <% }) %>
+        </div>
+        <div class="chart-x">
+          <% d.revenueByMonth.forEach((m, i) => { %><span class="<%= i === d.revenueByMonth.length - 1 ? 'today' : '' %>"><%= monthName(m.month.slice(5)) %></span><% }) %>
+        </div>
+        <div class="chart-note"><%= t('Invoiced totals by issue month (excl. cancelled). Current month highlighted. Hover a bar for the exact amount.') %></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <h2><%- icon('gauge') %><%= t('Equipment utilization – next 14 days') %></h2>
+        <a class="small" href="/equipment"><%= t('Equipment') %> →</a>
+      </div>
+      <div class="chart" role="img" aria-label="<%= t('Equipment utilization – next 14 days') %>">
+        <div class="chart-plot dense">
+          <% [1, 0.5].forEach((f) => { %>
+            <div class="gridline" style="bottom:<%= f * 100 %>%"><span><%= f * 100 %>%</span></div>
+          <% }) %>
+          <% d.utilizationAhead.forEach((u, i) => { %>
+            <div class="bar-col">
+              <div class="bar <%= i === 0 ? '' : 'light' %>" style="height:<%= Math.min(100, u.pct).toFixed(1) %>%"></div>
+              <div class="tip"><%= fmtDate(u.date) %>: <%= pct(u.pct) %> (<%= u.units %>)</div>
+            </div>
+          <% }) %>
+        </div>
+        <div class="chart-x dense">
+          <% d.utilizationAhead.forEach((u, i) => { %><span class="<%= i === 0 ? 'today' : '' %>"><%= u.date.slice(8) %></span><% }) %>
+        </div>
+        <div class="chart-note"><%= t('Share of all owned units reserved by Confirmed/Out bookings each day. Today highlighted.') %></div>
+      </div>
+    </div>
+
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="card-head"><h2><%- icon('alert') %><%= t('Low availability this week') %></h2></div>
+        <p class="muted small" style="margin-top:-6px"><%= t('Items with under 20% free units on any day in the next 7 days.') %></p>
+        <% if (!d.lowStock.length) { %>
+          <p class="empty"><%= t('All items have at least 20% free units every day this week.') %></p>
+        <% } else { %>
+        <div class="table-wrap"><table>
+          <thead><tr><th><%= t('Item') %></th><th><%= t('Tightest day') %></th><th class="num"><%= t('Free') %></th></tr></thead>
+          <tbody>
+          <% d.lowStock.forEach((r) => { %>
+            <tr>
+              <td><a href="/equipment?from=<%= r.date %>&to=<%= r.date %>"><%= r.name %></a><div class="muted small"><%= t(r.category) %></div></td>
+              <td class="nowrap"><%= fmtDate(r.date) %></td>
+              <td class="num"><span class="low"><%= r.minFree %></span> / <%= r.total_qty %><div class="small low"><%= pct(r.freePct) %></div></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table></div>
+        <% } %>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h2><%- icon('bookings') %><%= t('Bookings by status') %></h2><a class="small" href="/bookings"><%= t('All bookings') %> →</a></div>
+        <ul class="hbar-list">
+          <% d.statusCounts.forEach((s) => { %>
+            <li>
+              <a href="/bookings?status=<%= encodeURIComponent(s.status) %>"><%- badge(s.status) %></a>
+              <span class="hbar-track"><span style="width:<%= (s.n / maxStatus * 100).toFixed(1) %>%"></span></span>
+              <strong class="num"><%= s.n %></strong>
+            </li>
+          <% }) %>
+        </ul>
+      </div>
+    </div>
   </div>
 
-  <div class="card">
-    <h2>Latest bookings</h2>
-    <div class="table-wrap"><table>
-      <thead><tr><th>Booking</th><th>Customer</th><th>Dates</th><th>Status</th><th class="num">Total</th></tr></thead>
-      <tbody>
-      <% d.latest.forEach(b => { %>
-        <tr>
-          <td><a href="/bookings/<%= b.id %>"><%= bookingNo(b.id) %></a><div class="muted small"><%= b.event_type %></div></td>
-          <td><a href="/customers/<%= b.customer_id %>"><bdi><%= b.customer_name %></bdi></a></td>
-          <td class="nowrap small"><%= fmtDate(b.start_date) %><br>→ <%= fmtDate(b.end_date) %></td>
-          <td><%- badge(b.status) %></td>
-          <td class="num"><%= money(b.total) %></td>
-        </tr>
-      <% }) %>
-      </tbody>
-    </table></div>
-  </div>
+  <aside class="aside">
+    <div class="card">
+      <div class="card-head"><h2><%- icon('truck') %><%= t("Today's agenda") %></h2><a class="small" href="/logistics"><%= t('Logistics') %> →</a></div>
+      <% if (!d.agenda.length) { %>
+        <p class="empty"><%= t('No deliveries or pickups due today or tomorrow.') %></p>
+      <% } else { %>
+      <ul class="agenda">
+        <% d.agenda.forEach((a) => { const late = a.scheduled_date < d.today; %>
+          <li>
+            <span class="when <%= late ? 'late' : '' %>"><b><%= a.scheduled_date.slice(8) %></b><small><%= monthName(a.scheduled_date.slice(5, 7)) %></small></span>
+            <span class="what">
+              <strong><%= t(a.type) %> · <a href="/bookings/<%= a.booking_id %>"><%= bookingNo(a.booking_id) %></a></strong>
+              <div><bdi><%= a.customer_name %></bdi></div>
+              <div><%= a.event_location %></div>
+              <div><%= a.assigned_staff ? a.assigned_staff : t('Unassigned') %><%= late ? ' · ' + t('Overdue') : (a.scheduled_date === d.today ? ' · ' + t('Today') : ' · ' + t('Tomorrow')) %></div>
+            </span>
+          </li>
+        <% }) %>
+      </ul>
+      <% } %>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><h2><%- icon('calendar') %><%= t('Latest bookings') %></h2></div>
+      <ul class="agenda">
+        <% d.latest.forEach((b) => { %>
+          <li>
+            <span class="what" style="flex:1">
+              <strong><a href="/bookings/<%= b.id %>"><%= bookingNo(b.id) %></a> · <%= t(b.event_type) %></strong>
+              <div><bdi><%= b.customer_name %></bdi></div>
+              <div><%= fmtDate(b.start_date) %> → <%= fmtDate(b.end_date) %></div>
+            </span>
+            <span style="text-align:end"><%- badge(b.status) %><div class="small" style="margin-top:4px"><%= money(b.total) %></div></span>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </aside>
 </div>
 <%- include('partials/footer') %>

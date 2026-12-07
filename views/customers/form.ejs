@@ -1,13 +1,13 @@
 <%- include('../partials/header') %>
-<h1><%= title %></h1>
-<div class="card" style="max-width:720px">
-  <% if (Object.keys(errors).length) { %><div class="flash error">Please fix the highlighted fields.</div><% } %>
+<div class="page-head"><h1><%= t(title) %></h1></div>
+<div class="card" style="max-width:760px">
+  <% if (Object.keys(errors).length) { %><div class="flash error"><%- icon('alert') %><div><%= t('Please fix the highlighted fields.') %></div></div><% } %>
   <form method="post" action="<%= action %>" class="stack" novalidate>
     <% const field = (name, label, type, extra) => { %>
       <div class="<%= errors[name] ? 'has-error' : '' %>">
-        <label for="<%= name %>"><%= label %></label>
+        <label for="<%= name %>"><%= t(label) %></label>
         <input type="<%= type %>" id="<%= name %>" name="<%= name %>" value="<%= c[name] || '' %>" <%- extra || '' %>>
-        <% if (errors[name]) { %><div class="field-error"><%= errors[name] %></div><% } %>
+        <% if (errors[name]) { %><div class="field-error"><%= t(errors[name]) %></div><% } %>
       </div>
     <% } %>
     <% field('name', 'Full name / organization name *', 'text', 'dir="auto" required') %>
@@ -16,12 +16,11 @@
       <div><% field('phone', 'Mobile phone * (05XXXXXXXX)', 'tel', 'placeholder="0551234567" maxlength="12" required') %></div>
       <div><% field('email', 'Email *', 'email', 'required') %></div>
     </div>
-    <% field('city', 'City *', 'text', 'required') %>
-    <% if (typeof c.id === 'undefined') { %><input type="hidden" name="return_to" value="<%= typeof returnTo !== 'undefined' ? returnTo : '' %>"><% } %>
-    <p class="actions">
-      <button class="btn" type="submit">Save customer</button>
-      <a class="btn secondary" href="<%= c.id ? '/customers/' + c.id : '/customers' %>">Cancel</a>
-    </p>
+    <% field('city', 'City *', 'text', 'dir="auto" required') %>
+    <div class="actions" style="margin-top:16px">
+      <button class="btn" type="submit"><%- icon('check') %><%= t('Save customer') %></button>
+      <a class="btn secondary" href="<%= c.id ? '/customers/' + c.id : '/customers' %>"><%= t('Cancel') %></a>
+    </div>
   </form>
 </div>
 <%- include('../partials/footer') %>

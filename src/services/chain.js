@@ -4,6 +4,7 @@
 const { today, nowStamp, isValidDate, daysInclusive } = require('../utils/dates');
 const { round2, money, bookingNo, invoiceNo, fmtDate } = require('../utils/format');
 const { availabilityFor } = require('./availability');
+const { L, en } = require('../i18n');
 
 const VAT_RATE = 0.15;
 const MAX_BOOKING_DAYS = 60;
@@ -12,19 +13,23 @@ const PAYMENT_METHODS = ['Bank transfer', 'Mada card', 'Cash', 'STC Pay'];
 const TASK_DELIVERY = 'Delivery & setup';
 const TASK_PICKUP = 'Pickup';
 
+// Error messages are plain English strings or L(template, params) objects,
+// so the UI can show them in English or Arabic (see src/i18n).
 class ValidationError extends Error {
   constructor(errors) {
-    super(Object.values(errors).join(' '));
+    super(Object.values(errors).map(en).join(' '));
     this.name = 'ValidationError';
     this.errors = errors;
+    this.l = Object.values(errors);
   }
 }
 
 // A business rule was broken (e.g. wrong status for the action).
 class ChainError extends Error {
   constructor(message) {
-    super(message);
+    super(en(message));
     this.name = 'ChainError';
+    this.l = message;
   }
 }
 
@@ -79,7 +84,7 @@ function validateBookingInput(input, { allowPast = false } = {}) {
   if (!errors.start_date && !allowPast && start < today()) errors.start_date = 'Start date cannot be in the past.';
   if (!errors.start_date && !errors.end_date) {
     if (end < start) errors.end_date = 'End date must be on or after the start date.';
-    else if (daysInclusive(start, end) > MAX_BOOKING_DAYS) errors.end_date = `A booking can be at most ${MAX_BOOKING_DAYS} days.`;
+    else if (daysInclusive(start, end) > MAX_BOOKING_DAYS) errors.end_date = L('A booking can be at most {n} days.', { n: MAX_BOOKING_DAYS });
   }
 
   const items = normalizeItems(input.items, errors);
@@ -123,7 +128,9 @@ async function confirmBooking(db, input, opts = {}) {
       const e = byId.get(it.equipment_id);
       if (!e) itemErrors[`item_${it.equipment_id}`] = 'Unknown equipment item.';
       else if (it.qty > e.available) {
-        itemErrors[`item_${e.id}`] = `Not enough units of "${e.name}": requested ${it.qty}, only ${e.available} available from ${start} to ${end}.`;
+        itemErrors[`item_${e.id}`] = L('Not enough units of "{name}": requested {req}, only {avail} available from {start} to {end}.', {
+          name: e.name, req: it.qty, avail: e.available, start, end,
+        });
       }
     }
     if (Object.keys(itemErrors).length) {
@@ -216,7 +223,7 @@ async function markOut(db, bookingId, opts = {}) {
   const now = opts.now || nowStamp();
   return db.transaction(async (trx) => {
     const b = await loadBooking(trx, bookingId);
-    if (b.status !== 'Confirmed') throw new ChainError(`Only Confirmed bookings can be marked Out (this one is ${b.status}).`);
+    if (b.status !== 'Confirmed') throw new ChainError(L('Only Confirmed bookings can be marked Out (this one is {status}).', { status: L(b.status) }));
     await trx('bookings').where({ id: b.id }).update({ status: 'Out', updated_at: now });
     await trx('logistics_tasks').where({ booking_id: b.id, type: TASK_DELIVERY, status: 'Pending' }).update({ status: 'Done', completed_at: now });
     await notify(trx, {
@@ -245,7 +252,7 @@ async function markReturned(db, bookingId, { damage_amount = 0, damage_note = ''
 
   return db.transaction(async (trx) => {
     const b = await loadBooking(trx, bookingId);
-    if (b.status !== 'Out') throw new ChainError(`Only bookings that are Out can be marked Returned (this one is ${b.status}).`);
+    if (b.status !== 'Out') throw new ChainError(L('Only bookings that are Out can be marked Returned (this one is {status}).', { status: L(b.status) }));
     const inv = await trx('invoices').where({ booking_id: b.id }).first();
 
     await trx('bookings').where({ id: b.id }).update({ status: 'Returned', updated_at: now });
@@ -283,7 +290,7 @@ async function cancelBooking(db, bookingId, opts = {}) {
   const now = opts.now || nowStamp();
   return db.transaction(async (trx) => {
     const b = await loadBooking(trx, bookingId);
-    if (b.status !== 'Confirmed') throw new ChainError(`Only Confirmed bookings can be cancelled (this one is ${b.status}).`);
+    if (b.status !== 'Confirmed') throw new ChainError(L('Only Confirmed bookings can be cancelled (this one is {status}).', { status: L(b.status) }));
     const inv = await trx('invoices').where({ booking_id: b.id }).first();
     await trx('bookings').where({ id: b.id }).update({ status: 'Cancelled', updated_at: now });
     await trx('logistics_tasks').where({ booking_id: b.id, status: 'Pending' }).update({ status: 'Cancelled' });
@@ -313,7 +320,7 @@ async function recordPayment(db, invoiceId, { amount, method, note } = {}, opts 
     const b = await loadBooking(trx, inv.booking_id);
     if (b.status === 'Cancelled') throw new ChainError('Cannot record a payment on a cancelled booking.');
     const balance = round2(Number(inv.total) - Number(inv.amount_paid));
-    if (amt > balance + 0.004) throw new ValidationError({ amount: `Payment (${money(amt)}) is more than the balance due (${money(balance)}).` });
+    if (amt > balance + 0.004) throw new ValidationError({ amount: L('Payment ({amt}) is more than the balance due ({bal}).', { amt: { money: amt }, bal: { money: balance } }) });
 
     const newPaid = round2(Number(inv.amount_paid) + amt);
     await trx('invoices').where({ id: inv.id }).update({ amount_paid: newPaid, payment_status: paymentStatus(Number(inv.total), newPaid) });
@@ -333,10 +340,10 @@ async function closeBooking(db, bookingId, opts = {}) {
   const now = opts.now || nowStamp();
   return db.transaction(async (trx) => {
     const b = await loadBooking(trx, bookingId);
-    if (b.status !== 'Returned') throw new ChainError(`Only Returned bookings can be closed (this one is ${b.status}).`);
+    if (b.status !== 'Returned') throw new ChainError(L('Only Returned bookings can be closed (this one is {status}).', { status: L(b.status) }));
     const inv = await trx('invoices').where({ booking_id: b.id }).first();
     const balance = round2(Number(inv.total) - Number(inv.amount_paid));
-    if (balance > 0.004) throw new ChainError(`Cannot close: invoice ${invoiceNo(inv.id)} still has ${money(balance)} unpaid.`);
+    if (balance > 0.004) throw new ChainError(L('Cannot close: invoice {inv} still has {bal} unpaid.', { inv: invoiceNo(inv.id), bal: { money: balance } }));
     await trx('bookings').where({ id: b.id }).update({ status: 'Closed', updated_at: now });
   });
 }

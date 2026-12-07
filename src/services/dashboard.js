@@ -52,7 +52,51 @@ async function getDashboard(db) {
     .orderBy('b.id', 'desc')
     .limit(5);
 
+  // Revenue (invoiced totals) for the last 6 months, oldest first.
+  const months = [];
+  let ms = monthStart(t);
+  for (let i = 0; i < 6; i += 1) {
+    months.unshift({ start: ms, end: monthEnd(ms) });
+    ms = monthStart(addDays(ms, -1));
+  }
+  const invRows = await db('invoices as i').join('bookings as b', 'b.id', 'i.booking_id')
+    .whereNot('b.status', 'Cancelled')
+    .whereBetween('i.issue_date', [months[0].start, months[5].end])
+    .select('i.issue_date', 'i.total');
+  const revenueByMonth = months.map((m) => ({
+    month: m.start.slice(0, 7),
+    total: round2(invRows.filter((r) => r.issue_date >= m.start && r.issue_date <= m.end).reduce((s, r) => s + Number(r.total), 0)),
+  }));
+
+  // Utilization per day for the next 14 days (forward load).
+  const horizonEnd = addDays(t, 13);
+  const reservedAhead = await reservedByDay(db, t, horizonEnd);
+  const utilizationAhead = [];
+  for (let d = t; d <= horizonEnd; d = addDays(d, 1)) {
+    let units = 0;
+    for (const days of reservedAhead.values()) units += days[d] || 0;
+    utilizationAhead.push({ date: d, units, pct: totalUnits ? (units / totalUnits) * 100 : 0 });
+  }
+
+  // Booking count per status.
+  const statusRows = await db('bookings').select('status').count({ n: '*' }).groupBy('status');
+  const statusCounts = ['Confirmed', 'Out', 'Returned', 'Closed', 'Cancelled']
+    .map((s) => ({ status: s, n: Number((statusRows.find((r) => r.status === s) || { n: 0 }).n) }));
+
+  // Today's agenda: pending deliveries and pickups due today or overdue, plus tomorrow.
+  const agenda = await db('logistics_tasks as tk')
+    .join('bookings as b', 'b.id', 'tk.booking_id')
+    .join('customers as c', 'c.id', 'b.customer_id')
+    .where('tk.status', 'Pending')
+    .where('tk.scheduled_date', '<=', addDays(t, 1))
+    .select('tk.id', 'tk.type', 'tk.scheduled_date', 'tk.assigned_staff', 'tk.booking_id', 'b.event_location', 'c.name as customer_name')
+    .orderBy([{ column: 'tk.scheduled_date' }, { column: 'tk.id' }]);
+
   return {
+    revenueByMonth,
+    utilizationAhead,
+    statusCounts,
+    agenda,
     today: t,
     revenueThisMonth,
     outstanding,

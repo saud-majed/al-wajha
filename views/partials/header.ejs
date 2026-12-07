@@ -1,35 +1,68 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="<%= lang %>" dir="<%= dir %>">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title><%= title %> · Al-Wajha Event Rentals</title>
+  <title><%= t(title) %> · <%= t('Al-Wajha Event Rentals') %></title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="inner">
-    <a class="brand" href="/">Al-Wajha <span>Event Rentals</span></a>
-    <% if (currentUser) {
-         const links = [];
-         if (isManager) links.push(['/dashboard', 'Dashboard']);
-         links.push(['/customers', 'Customers'], ['/equipment', 'Equipment'], ['/bookings', 'Bookings']);
-         if (isManager) links.push(['/invoices', 'Invoices']);
-         links.push(['/logistics', 'Logistics'], ['/notifications', 'Notifications']);
-         if (isManager) links.push(['/exports', 'Exports'], ['/users', 'Users']);
-    %>
-    <nav class="nav">
-      <% links.forEach(([href, label]) => { %>
-        <a href="<%= href %>" class="<%= path.startsWith(href) ? 'active' : '' %>"><%= label %></a>
-      <% }) %>
-    </nav>
-    <div class="userbox">
-      <span><%= currentUser.full_name %></span>
-      <span class="role <%= currentUser.role %>"><%= currentUser.role %></span>
-      <form method="post" action="/logout"><button class="linkbtn" type="submit">Log out</button></form>
-    </div>
-    <% } %>
+<%
+  const groups = [
+    { label: 'Overview', links: isManager ? [['/dashboard', 'Dashboard', 'dashboard']] : [] },
+    { label: 'Operations', links: [
+      ['/bookings', 'Bookings', 'bookings'],
+      ['/customers', 'Customers', 'customers'],
+      ['/equipment', 'Equipment', 'equipment'],
+      ['/logistics', 'Logistics', 'logistics'],
+      ['/notifications', 'Notifications', 'notifications'],
+    ] },
+    { label: 'Finance & admin', links: isManager ? [
+      ['/invoices', 'Invoices', 'invoices'],
+      ['/exports', 'Exports', 'exports'],
+      ['/users', 'Users', 'users'],
+    ] : [] },
+  ];
+  const me = currentUser || { full_name: '–', role: 'guest' };
+  if (!currentUser) groups.forEach((g) => { g.links = []; });
+  const initials = (me.full_name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+%>
+<aside class="sidebar" id="sidebar">
+  <a class="sb-brand" href="/">
+    <span class="sb-logo">و</span>
+    <span><strong><%= t('Al-Wajha') %></strong><span><%= t('Event Rentals · Riyadh') %></span></span>
+  </a>
+  <nav class="sb-nav" aria-label="<%= t('Main menu') %>">
+    <% groups.filter((g) => g.links.length).forEach((g) => { %>
+      <div class="sb-group">
+        <div class="sb-label"><%= t(g.label) %></div>
+        <% g.links.forEach(([href, label, ic]) => { %>
+          <a class="sb-link <%= path.startsWith(href) ? 'active' : '' %>" href="<%= href %>"><%- icon(ic) %><span><%= t(label) %></span></a>
+        <% }) %>
+      </div>
+    <% }) %>
+  </nav>
+  <div class="sb-user">
+    <span class="avatar"><%= initials %></span>
+    <span class="who" title="<%= me.full_name %>"><strong dir="auto"><%= me.full_name %></strong><span class="small"><%= t(me.role) %></span></span>
+    <form method="post" action="/logout"><button class="icon-btn" type="submit" title="<%= t('Log out') %>" aria-label="<%= t('Log out') %>"><%- icon('logout') %></button></form>
   </div>
-</header>
-<main>
-<% if (flash) { %><div class="flash <%= flash.type %>"><%= flash.msg %></div><% } %>
+</aside>
+<div class="backdrop" onclick="document.body.classList.remove('nav-open')"></div>
+<div class="shell">
+  <header class="topbar">
+    <button class="icon-btn menu-btn" type="button" aria-label="<%= t('Main menu') %>" onclick="document.body.classList.toggle('nav-open')"><%- icon('menu') %></button>
+    <div>
+      <div class="crumb hide-sm"><%= t('Al-Wajha Event Rentals') %></div>
+      <div class="topbar-title"><%= t(title) %></div>
+    </div>
+    <span class="spacer"></span>
+    <div class="lang-switch" role="group" aria-label="Language / اللغة">
+      <a href="/lang/en" class="<%= lang === 'en' ? 'on' : '' %>" lang="en">EN</a>
+      <a href="/lang/ar" class="<%= lang === 'ar' ? 'on' : '' %>" lang="ar">عربي</a>
+    </div>
+    <a class="btn small hide-sm" href="/bookings/new"><%- icon('plus') %><%= t('New booking') %></a>
+    <span class="role-chip <%= me.role %> hide-sm"><%= t(me.role) %></span>
+  </header>
+  <main class="content">
+  <% if (flash) { %><div class="flash <%= flash.type %>" role="status"><%- icon(flash.type === 'error' ? 'alert' : 'check') %><div><%= t(flash.msg) %></div></div><% } %>
