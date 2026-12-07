@@ -4,13 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title><%= t('Sign in') %> · <%= t('Al-Wajha Event Rentals') %></title>
+  <link rel="icon" type="image/svg+xml" href="/brand/wajha-mark.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;600;700&family=Tajawal:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/brand/brand.css">
 </head>
 <body>
 <div class="auth">
   <section class="auth-panel">
     <div class="sb-brand" style="padding:0">
-      <span class="sb-logo">و</span>
+      <img class="sb-mark" src="/brand/wajha-mark.svg" width="36" height="36" alt="">
       <span><strong><%= t('Al-Wajha') %></strong><span><%= t('Event Rentals · Riyadh') %></span></span>
     </div>
     <div>
@@ -23,7 +28,7 @@
         <li><%- icon('whatsapp') %><%= t('Customer updates ready to send on WhatsApp') %></li>
       </ul>
     </div>
-    <div class="small" style="color:#7fb3a6"><%= t('MIS 354 – From Silos to Systems · Al-Wajha Event Rentals (fictional) · Riyadh') %></div>
+    <div class="small auth-foot"><%= t('MIS 354 – From Silos to Systems · Al-Wajha Event Rentals (fictional) · Riyadh') %></div>
   </section>
   <section class="auth-form">
     <div class="lang-switch" role="group" aria-label="Language / اللغة">
@@ -31,6 +36,7 @@
       <a href="/lang/ar" class="<%= lang === 'ar' ? 'on' : '' %>" lang="ar">عربي</a>
     </div>
     <div class="auth-box">
+      <img class="auth-lockup" src="/brand/wajha-lockup.svg" width="260" alt="<%= t('Al-Wajha Event Rentals') %>">
       <h2><%= t('Welcome back') %></h2>
       <p class="muted" style="margin-top:0"><%= t('Sign in to continue') %></p>
       <% if (error) { %><div class="flash error"><%- icon('alert') %><div><%= t(error) %></div></div><% } %>

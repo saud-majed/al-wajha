@@ -73,6 +73,10 @@ There is a sidebar with grouped navigation, and on small screens it collapses be
 
 The dashboard has six KPI cards, a 6-month revenue chart, a 14-day utilization chart, bookings by status, and the low-availability list.
 
+## Brand
+
+The brand kit is in `public/brand/` (see `public/brand/BRAND.md`). `brand.css` is loaded **after** `style.css` and is the only place colours, radii, shadows and fonts are defined. `style.css` uses only those variables, so changing a colour means editing `brand.css` and nothing else. The fonts are Readex Pro for headings, KPI numbers and buttons, and Tajawal for body text, both from Google Fonts. The mark is used as the favicon and in the sidebar, and the lockup appears on the login page and at the top of every invoice.
+
 ## Tech
 
 Node.js, Express, EJS (server-rendered) and plain CSS. Data goes through Knex: **PostgreSQL when `DATABASE_URL` is set**, otherwise a local **SQLite** file (`data/alwajha.sqlite3`). Both use the same migration and seed. Logins use express-session, with sessions stored in the database, and bcrypt.

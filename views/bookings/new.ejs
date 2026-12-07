@@ -75,7 +75,8 @@
             <td><%= e.name %><div class="muted small"><%= t(e.category) %></div></td>
             <td class="num"><%= money(e.daily_rate) %></td>
             <td class="num"><%= money(e.deposit_per_unit) %></td>
-            <td class="num <%= e.available !== null && e.available < e.total_qty * 0.2 ? 'low' : '' %>"><%= e.available === null ? '–' : e.available + ' / ' + e.total_qty %></td>
+            <% const isLow = e.available !== null && e.available < e.total_qty * 0.2; %>
+            <td class="num <%= isLow ? 'low' : '' %>"><%= e.available === null ? '–' : e.available + ' / ' + e.total_qty %><% if (isLow) { %><div class="low-flag"><%- icon('alert') %><%= t('Low') %></div><% } %></td>
             <td>
               <input class="qty <%= errors[key] ? 'invalid' : '' %>" type="number" min="0" step="1" <%- e.available !== null ? 'max="' + e.available + '"' : '' %> name="items[e<%= e.id %>]" value="<%= values.items[e.id] || '' %>" aria-label="<%= t('Quantity') %> – <%= e.name %>">
               <% if (errors[key]) { %><div class="field-error"><%= t(errors[key]) %></div><% } %>

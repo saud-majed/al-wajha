@@ -21,33 +21,33 @@
 <div class="kpis">
   <div class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Revenue this month') %></span><span class="chip"><%- icon('revenue') %></span></div>
-    <div class="value"><%= money(d.revenueThisMonth) %></div>
+    <div class="value kpi-value"><%= money(d.revenueThisMonth) %></div>
     <div class="sub"><%= t('Invoiced totals (excl. cancelled)') %></div>
   </div>
   <div class="kpi">
-    <div class="kpi-top"><span class="label"><%= t('Outstanding unpaid') %></span><span class="chip red"><%- icon('invoices') %></span></div>
-    <div class="value"><%= money(d.outstanding) %></div>
+    <div class="kpi-top"><span class="label"><%= t('Outstanding unpaid') %></span><span class="chip"><%- icon('invoices') %></span></div>
+    <div class="value kpi-value"><%= money(d.outstanding) %></div>
     <div class="sub"><a href="/invoices?status=Unpaid"><%= t('Unpaid') %></a> + <a href="/invoices?status=Partially%20paid"><%= t('Partially paid') %></a></div>
   </div>
   <div class="kpi">
-    <div class="kpi-top"><span class="label"><%= t('Active bookings') %></span><span class="chip blue"><%- icon('bookings') %></span></div>
-    <div class="value"><%= d.activeBookings %></div>
+    <div class="kpi-top"><span class="label"><%= t('Active bookings') %></span><span class="chip"><%- icon('bookings') %></span></div>
+    <div class="value kpi-value"><%= d.activeBookings %></div>
     <div class="sub"><a href="/bookings?status=Confirmed"><%= t('Confirmed') %></a> + <a href="/bookings?status=Out"><%= t('Out') %></a></div>
   </div>
   <div class="kpi">
-    <div class="kpi-top"><span class="label"><%= t('Utilization today') %></span><span class="chip gold"><%- icon('gauge') %></span></div>
-    <div class="value"><%= pct(d.utilization) %></div>
+    <div class="kpi-top"><span class="label"><%= t('Utilization today') %></span><span class="chip"><%- icon('gauge') %></span></div>
+    <div class="value kpi-value"><%= pct(d.utilization) %></div>
     <div class="meter" role="img" aria-label="<%= pct(d.utilization) %>"><span style="width:<%= Math.min(100, d.utilization).toFixed(1) %>%"></span></div>
     <div class="sub"><%= t('{a} of {b} units reserved', { a: d.unitsOut.toLocaleString('en-US'), b: d.totalUnits.toLocaleString('en-US') }) %></div>
   </div>
   <div class="kpi">
-    <div class="kpi-top"><span class="label"><%= t('Pending logistics tasks') %></span><span class="chip gold"><%- icon('tasks') %></span></div>
-    <div class="value"><%= d.pendingTasks %></div>
+    <div class="kpi-top"><span class="label"><%= t('Pending logistics tasks') %></span><span class="chip"><%- icon('tasks') %></span></div>
+    <div class="value kpi-value"><%= d.pendingTasks %></div>
     <div class="sub"><a href="/logistics"><%= t('Open task list') %></a></div>
   </div>
   <div class="kpi">
-    <div class="kpi-top"><span class="label"><%= t('Deposits currently held') %></span><span class="chip blue"><%- icon('shield') %></span></div>
-    <div class="value"><%= money(d.depositsHeld) %></div>
+    <div class="kpi-top"><span class="label"><%= t('Deposits currently held') %></span><span class="chip"><%- icon('shield') %></span></div>
+    <div class="value kpi-value"><%= money(d.depositsHeld) %></div>
     <div class="sub"><%= t('Refundable to customers') %></div>
   </div>
 </div>
@@ -67,7 +67,7 @@
           <% d.revenueByMonth.forEach((m, i) => { const h = (m.total / revTop) * 100; const last = i === d.revenueByMonth.length - 1; %>
             <div class="bar-col">
               <% if (last || m.total === maxRev) { %><div class="val"><%= kfmt(m.total) %></div><% } %>
-              <div class="bar <%= last ? '' : 'light' %>" style="height:<%= h.toFixed(1) %>%"></div>
+              <div class="bar <%= last ? 'current' : '' %>" style="height:<%= h.toFixed(1) %>%"></div>
               <div class="tip"><%= monthName(m.month.slice(5)) %> <%= m.month.slice(0, 4) %>: <%= money(m.total) %></div>
             </div>
           <% }) %>
@@ -91,7 +91,7 @@
           <% }) %>
           <% d.utilizationAhead.forEach((u, i) => { %>
             <div class="bar-col">
-              <div class="bar <%= i === 0 ? '' : 'light' %>" style="height:<%= Math.min(100, u.pct).toFixed(1) %>%"></div>
+              <div class="bar <%= i === 0 ? 'current' : '' %>" style="height:<%= Math.min(100, u.pct).toFixed(1) %>%"></div>
               <div class="tip"><%= fmtDate(u.date) %>: <%= pct(u.pct) %> (<%= u.units %>)</div>
             </div>
           <% }) %>

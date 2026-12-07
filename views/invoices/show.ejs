@@ -9,7 +9,11 @@
 </div>
 <div class="with-aside">
   <div>
-    <div class="card">
+    <div class="card invoice-card">
+      <div class="inv-head">
+        <img class="inv-lockup" src="/brand/wajha-lockup.svg" alt="<%= t('Al-Wajha Event Rentals') %>">
+        <div class="inv-meta"><strong><%= t('Invoice') %> <%= invoiceNo(invoice.id) %></strong><span class="muted small"><%= t('Issued') %> <%= fmtDate(invoice.issue_date) %></span></div>
+      </div>
       <div class="card-head"><h2><%- icon('equipment') %><%= t('Lines') %></h2></div>
       <div class="table-wrap"><table><thead><tr><th><%= t('Item') %></th><th class="num"><%= t('Qty') %></th><th class="num"><%= t('Days') %></th><th class="num"><%= t('Rate') %></th><th class="num"><%= t('Line total') %></th></tr></thead><tbody>
       <% items.forEach((i) => { %><tr><td><%= i.name %></td><td class="num"><%= i.qty %></td><td class="num"><%= i.days %></td><td class="num"><%= money(i.daily_rate) %></td><td class="num"><%= money(i.line_total) %></td></tr><% }) %>
@@ -32,9 +36,13 @@
         <dt><%= t('Damage charge') %></dt><dd class="num"><%= money(invoice.damage_amount) %></dd>
         <dt><%= t('Amount paid') %></dt><dd class="num"><%= money(invoice.amount_paid) %></dd>
       </dl>
-      <div class="total-row"><span class="muted"><%= t('Total') %></span><strong><%= money(invoice.total) %></strong></div>
-      <div class="total-row" style="margin-top:6px;padding-top:6px;border:0"><span class="muted"><%= t('Balance due') %></span><strong style="font-size:16px"><%= money(balance) %></strong></div>
-      <div class="total-row" style="margin-top:6px;padding-top:10px"><span class="muted"><%= t('Deposit') %> · <%- badge(invoice.deposit_status) %></span><strong style="font-size:16px"><%= money(invoice.deposit_amount) %></strong></div>
+      <div class="totals-panel">
+        <div class="total-row"><span class="muted"><%= t('Total') %></span><strong><%= money(invoice.total) %></strong></div>
+        <div class="total-row sub-row"><span class="muted"><%= t('Balance due') %></span><strong><%= money(balance) %></strong></div>
+      </div>
+      <div class="totals-panel deposit-panel">
+        <div class="total-row"><span class="muted"><%= t('Deposit') %> · <%- badge(invoice.deposit_status) %></span><strong><%= money(invoice.deposit_amount) %></strong></div>
+      </div>
       <% if (balance > 0 && invoice.booking_status !== 'Cancelled') { %>
       <form method="post" action="/invoices/<%= invoice.id %>/payments" class="stack" novalidate style="margin-top:6px">
         <label><%= t('Amount (SAR)') %></label>

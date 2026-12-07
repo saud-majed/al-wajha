@@ -114,6 +114,7 @@ module.exports = {
   "Today's agenda": 'جدول اليوم',
   'No deliveries or pickups due today or tomorrow.': 'لا توجد عمليات توصيل أو استلام اليوم أو غدًا.',
   'Overdue': 'متأخرة',
+  'Low': 'منخفض',
   'Today': 'اليوم',
   'Tomorrow': 'غدًا',
   'Latest bookings': 'أحدث الحجوزات',

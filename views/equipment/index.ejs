@@ -28,7 +28,7 @@
       <td class="num"><%= e.total_qty %></td>
       <td class="num"><%= e.reserved %></td>
       <td class="num <%= lowItem ? 'low' : '' %>"><%= e.available %></td>
-      <td><div class="meter" title="<%= pct(freePct) %>"><span style="width:<%= freePct.toFixed(1) %>%;<%= lowItem ? 'background:var(--danger)' : '' %>"></span></div></td>
+      <td><div class="meter <%= lowItem ? 'is-low' : '' %>" title="<%= pct(freePct) %>"><span style="width:<%= freePct.toFixed(1) %>%"></span></div><% if (lowItem) { %><span class="low-flag"><%- icon('alert') %><%= t('Low') %></span><% } %></td>
       <td class="num"><%= money(e.daily_rate) %></td>
       <td class="num"><%= money(e.deposit_per_unit) %></td>
       <td class="small"><%= e.condition_notes || '' %></td>

@@ -116,7 +116,8 @@
     </div>
 
     <% if (invoice) { %>
-    <div class="card">
+    <div class="card invoice-card">
+      <img class="inv-lockup" src="/brand/wajha-lockup.svg" alt="<%= t('Al-Wajha Event Rentals') %>">
       <div class="card-head"><h2><%- icon('invoices') %><%= t('Invoice') %> <%= invoiceNo(invoice.id) %></h2><%- badge(invoice.payment_status) %></div>
       <dl class="facts">
         <dt><%= t('Issued') %></dt><dd><%= fmtDate(invoice.issue_date) %></dd>
@@ -125,9 +126,13 @@
         <% if (Number(invoice.damage_amount) > 0) { %><dt><%= t('Damage charge') %></dt><dd class="num"><%= money(invoice.damage_amount) %></dd><% } %>
         <dt><%= t('Paid') %></dt><dd class="num"><%= money(invoice.amount_paid) %></dd>
       </dl>
-      <div class="total-row"><span class="muted"><%= t('Total') %></span><strong><%= money(invoice.total) %></strong></div>
-      <div class="total-row" style="margin-top:6px;padding-top:6px;border:0"><span class="muted"><%= t('Balance due') %></span><strong style="font-size:16px"><%= money(balance) %></strong></div>
-      <div class="total-row" style="margin-top:6px;padding-top:10px"><span class="muted"><%= t('Deposit') %> · <%- badge(invoice.deposit_status) %></span><strong style="font-size:16px"><%= money(invoice.deposit_amount) %></strong></div>
+      <div class="totals-panel">
+        <div class="total-row"><span class="muted"><%= t('Total') %></span><strong><%= money(invoice.total) %></strong></div>
+        <div class="total-row sub-row"><span class="muted"><%= t('Balance due') %></span><strong><%= money(balance) %></strong></div>
+      </div>
+      <div class="totals-panel deposit-panel">
+        <div class="total-row"><span class="muted"><%= t('Deposit') %> · <%- badge(invoice.deposit_status) %></span><strong><%= money(invoice.deposit_amount) %></strong></div>
+      </div>
       <% if (isManager) { %>
         <% if (balance > 0 && booking.status !== 'Cancelled') { %>
         <form method="post" action="/invoices/<%= invoice.id %>/payments" class="stack" style="margin-top:10px">

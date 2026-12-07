@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 8 48 46" role="img" aria-label="Al-Wajha mark, one colour">
+  <path d="M8 31 C19 27 27 20 32 8 C37 20 45 27 56 31 V34 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z" fill="currentColor"/>
+  <path d="M14 42 V54 M50 42 V54" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+  <path d="M26 54 V50 a6 6 0 0 1 12 0 V54 Z" fill="currentColor"/>
+</svg>
