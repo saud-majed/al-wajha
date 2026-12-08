@@ -19,18 +19,17 @@
 </div>
 <% if (rangeError) { %><div class="flash error"><%- icon('alert') %><div><%= t(rangeError) %></div></div><% } %>
 <div class="table-card table-wrap"><table>
-  <thead><tr><th><%= t('Item') %></th><th><%= t('Category') %></th><th class="num"><%= t('Total') %></th><th class="num"><%= t('Reserved') %></th><th class="num"><%= t('Available') %></th><th style="width:120px"></th><th class="num"><%= t('Daily rate') %></th><th class="num"><%= t('Deposit / unit') %></th><th><%= t('Condition notes') %></th><% if (isManager) { %><th></th><% } %></tr></thead>
+  <thead><tr><th><%= t('Item') %></th><th><%= t('Category') %></th><th class="num"><%= t('Total') %></th><th class="num"><%= t('Reserved') %></th><th class="num"><%= t('Available') %></th><th style="width:120px"></th><th class="num"><%= t('Daily rate') %></th><th><%= t('Condition notes') %></th><% if (isManager) { %><th></th><% } %></tr></thead>
   <tbody>
   <% items.forEach((e) => { const freePct = e.total_qty > 0 ? e.available / e.total_qty * 100 : 0; const lowItem = freePct < 20; %>
     <tr>
-      <td><strong><%= e.name %></strong></td>
+      <td><strong><%= eqName(e) %></strong><% if (lang === 'ar' && e.name_ar) { %><div class="muted small" dir="ltr"><%= e.name %></div><% } %></td>
       <td><%= t(e.category) %></td>
       <td class="num"><%= e.total_qty %></td>
       <td class="num"><%= e.reserved %></td>
       <td class="num <%= lowItem ? 'low' : '' %>"><%= e.available %></td>
       <td><div class="meter <%= lowItem ? 'is-low' : '' %>" title="<%= pct(freePct) %>"><span style="width:<%= freePct.toFixed(1) %>%"></span></div><% if (lowItem) { %><span class="low-flag"><%- icon('alert') %><%= t('Low') %></span><% } %></td>
       <td class="num"><%= money(e.daily_rate) %></td>
-      <td class="num"><%= money(e.deposit_per_unit) %></td>
       <td class="small"><%= e.condition_notes || '' %></td>
       <% if (isManager) { %><td><a href="/equipment/<%= e.id %>/edit"><%= t('Edit') %></a></td><% } %>
     </tr>

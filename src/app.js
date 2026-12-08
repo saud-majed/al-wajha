@@ -8,7 +8,7 @@ const format = require('./utils/format');
 const { waLink } = require('./utils/phone');
 const { requireLogin } = require('./middleware/auth');
 const { icon } = require('./utils/icons');
-const { LANGS, translate, formatMoney } = require('./i18n');
+const { LANGS, translate, formatMoney, localName } = require('./i18n');
 
 function createApp() {
   const app = express();
@@ -55,6 +55,8 @@ function createApp() {
     res.locals.dir = lang === 'ar' ? 'rtl' : 'ltr';
     res.locals.t = (x, p) => translate(lang, x, p);
     res.locals.money = (n) => formatMoney(n, lang);
+    res.locals.moneyKpi = (n) => formatMoney(Math.round(Number(n) || 0), lang, 0); // KPI tiles: no halalas
+    res.locals.eqName = (row) => localName(row, lang); // equipment name in the reader's language
     res.locals.fmtDate = (d) => format.fmtDate(d, lang);
     res.locals.fmtDateTime = (d) => format.fmtDateTime(d, lang);
     res.locals.monthName = (mm) => format.monthName(mm, lang);

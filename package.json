@@ -12,7 +12,9 @@
     "dev": "node --watch src/server.js",
     "migrate": "knex migrate:latest --knexfile knexfile.js",
     "seed": "knex seed:run --knexfile knexfile.js",
-    "reset": "node scripts/reset.js"
+    "reset": "node scripts/reset.js",
+    "test:acceptance": "node scripts/acceptance-tests.js",
+    "screenshots": "node scripts/screenshots.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -27,5 +29,8 @@
   },
   "optionalDependencies": {
     "better-sqlite3": "^12.4.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.65.2"
   }
 }

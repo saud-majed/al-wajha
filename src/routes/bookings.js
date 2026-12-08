@@ -42,20 +42,19 @@ async function formData(values) {
   if (datesOk) {
     const days = daysInclusive(values.start_date, values.end_date);
     let subtotal = 0;
-    let deposit = 0;
     let lines = 0;
     for (const e of equipment) {
       const qty = Number(values.items[e.id]);
       if (Number.isInteger(qty) && qty > 0) {
-        subtotal += qty * Number(e.daily_rate) * days;
-        deposit += qty * Number(e.deposit_per_unit);
+        subtotal += round2(qty * Number(e.daily_rate) * days);
         lines += 1;
       }
     }
     if (lines) {
       subtotal = round2(subtotal);
       const vat = round2(subtotal * chain.VAT_RATE);
-      quote = { days, lines, subtotal, vat, total: round2(subtotal + vat), deposit: round2(deposit) };
+      // Same rule as the chain: deposit = 30% of subtotal, rounded to the nearest 10 SAR.
+      quote = { days, lines, subtotal, vat, total: round2(subtotal + vat), deposit: chain.depositFor(subtotal) };
     }
   }
   return { customers, equipment, quote, datesOk, eventTypes: chain.EVENT_TYPES, minDate: today() };
@@ -125,12 +124,23 @@ router.get('/:id', ah(async (req, res, next) => {
     .select('b.*', 'c.name as customer_name', 'c.company', 'c.phone', 'c.email', 'c.city', 'u.full_name as created_by_name')
     .first();
   if (!booking) return next();
-  const items = await db('booking_items as bi').join('equipment as e', 'e.id', 'bi.equipment_id')
-    .where('bi.booking_id', id).select('bi.*', 'e.name', 'e.category').orderBy('bi.id');
-  const invoice = await db('invoices').where({ booking_id: id }).first();
-  const payments = invoice ? await db('payments').where({ invoice_id: invoice.id }).orderBy('id') : [];
+  const isManager = req.session.user.role === 'manager';
+  let items = await db('booking_items as bi').join('equipment as e', 'e.id', 'bi.equipment_id')
+    .where('bi.booking_id', id).select('bi.*', 'e.name', 'e.name_ar', 'e.category').orderBy('bi.id');
+  let invoice = await db('invoices').where({ booking_id: id }).first();
+  let payments = invoice ? await db('payments').where({ invoice_id: invoice.id }).orderBy('id') : [];
+  if (!isManager) {
+    // Staff never receive money figures: the data is removed here on the server, not just hidden in the view.
+    items = items.map(({ id: itemId, equipment_id: eqId, qty, days, name, name_ar: nameAr, category }) => ({ id: itemId, equipment_id: eqId, qty, days, name, name_ar: nameAr, category }));
+    invoice = invoice ? { id: invoice.id, issue_date: invoice.issue_date, payment_status: invoice.payment_status, deposit_status: invoice.deposit_status } : null;
+    payments = [];
+  }
   const tasks = await db('logistics_tasks').where({ booking_id: id }).orderBy('id');
-  const notifications = await db('notifications').where({ booking_id: id }).orderBy('id');
+  let notifications = await db('notifications').where({ booking_id: id }).orderBy('id');
+  if (!isManager) {
+    // Message texts quote invoice, payment and deposit amounts: mask them for staff.
+    notifications = notifications.map((n) => ({ ...n, message: String(n.message).replace(/SAR [\d,]+\.\d{2}|[\d,]+\.\d{2} ر\.س/g, '•••') }));
+  }
   return res.render('bookings/show', { title: bookingNo(id), booking, items, invoice, payments, tasks, notifications, paymentMethods: chain.PAYMENT_METHODS });
 }));
 

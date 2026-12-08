@@ -33,7 +33,7 @@ router.get('/:id', ah(async (req, res, next) => {
     .first();
   if (!invoice) return next();
   const items = await db('booking_items as bi').join('equipment as e', 'e.id', 'bi.equipment_id')
-    .where('bi.booking_id', invoice.booking_id).select('bi.*', 'e.name').orderBy('bi.id');
+    .where('bi.booking_id', invoice.booking_id).select('bi.*', 'e.name', 'e.name_ar').orderBy('bi.id');
   const payments = await db('payments').where({ invoice_id: invoice.id }).orderBy('id');
   return res.render('invoices/show', {
     title: 'Invoice', invoice, items, payments, methods: chain.PAYMENT_METHODS, errors: {}, values: {},

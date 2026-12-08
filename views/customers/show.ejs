@@ -46,6 +46,7 @@
         <dt><%= t('Phone') %></dt><dd dir="ltr" style="text-align:start"><%= c.phone %></dd>
         <dt><%= t('Email') %></dt><dd><%= c.email %></dd>
         <dt><%= t('City') %></dt><dd><%= t(c.city) %></dd>
+        <dt><%= t('WhatsApp language') %></dt><dd><%= c.preferred_language === 'en' ? 'English' : 'العربية' %></dd>
         <dt><%= t('Customer since') %></dt><dd><%= fmtDate(c.created_at) %></dd>
         <dt><%= t('Bookings') %></dt><dd><%= bookings.length %></dd>
       </dl>

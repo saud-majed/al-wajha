@@ -15,6 +15,7 @@ function readCustomer(body) {
     phone: String(body.phone || '').replace(/[\s-]/g, ''),
     email: String(body.email || '').trim().toLowerCase(),
     city: String(body.city || '').trim(),
+    preferred_language: body.preferred_language === 'en' ? 'en' : 'ar', // WhatsApp language; Arabic by default
   };
 }
 
@@ -28,6 +29,7 @@ function validateCustomer(c) {
   if (!c.email) e.email = 'Email is required.';
   else if (!isValidEmail(c.email)) e.email = 'Please enter a valid email address.';
   if (!c.city) e.city = 'City is required.';
+  if (!['ar', 'en'].includes(c.preferred_language)) e.preferred_language = 'Choose Arabic or English.';
   return e;
 }
 
@@ -47,7 +49,7 @@ router.get('/', ah(async (req, res) => {
 }));
 
 router.get('/new', (req, res) => {
-  res.render('customers/form', { title: 'New customer', c: { city: 'Riyadh' }, errors: {}, action: '/customers' });
+  res.render('customers/form', { title: 'New customer', c: { city: 'Riyadh', preferred_language: 'ar' }, errors: {}, action: '/customers' });
 });
 
 router.post('/', ah(async (req, res) => {

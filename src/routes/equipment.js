@@ -13,15 +13,18 @@ const router = express.Router();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 1024 * 1024 } });
 
 const CATEGORIES = ['Seating', 'Tables', 'Tents & Shade', 'Screens & AV', 'Sound', 'Lighting', 'Staging', 'Climate', 'Other'];
-const IMPORT_HEADERS = ['name', 'category', 'total_qty', 'daily_rate', 'deposit_per_unit', 'condition_notes'];
+// CSV import/export format. Deposits are no longer per unit (30% of the booking subtotal),
+// so a deposit_per_unit column in an older file is accepted and ignored.
+const IMPORT_HEADERS = ['name', 'name_ar', 'category', 'total_qty', 'daily_rate', 'condition_notes'];
+const REQUIRED_HEADERS = ['name', 'category', 'total_qty', 'daily_rate'];
 
 function readEquipment(body) {
   return {
     name: String(body.name ?? '').trim(),
+    name_ar: String(body.name_ar ?? '').trim(),
     category: String(body.category ?? '').trim(),
     total_qty: String(body.total_qty ?? '').trim(),
     daily_rate: String(body.daily_rate ?? '').trim(),
-    deposit_per_unit: String(body.deposit_per_unit ?? '').trim(),
     condition_notes: String(body.condition_notes ?? '').trim(),
   };
 }
@@ -31,17 +34,16 @@ function validateEquipment(e) {
   const errors = {};
   if (!e.name) errors.name = 'Name is required.';
   else if (e.name.length > 150) errors.name = 'Name is too long.';
+  if (e.name_ar.length > 150) errors.name_ar = 'Arabic name is too long.';
   const cat = CATEGORIES.find((c) => c.toLowerCase() === e.category.toLowerCase());
   if (!cat) errors.category = L('Category must be one of: {list}.', { list: CATEGORIES.join(', ') });
   const qty = Number(e.total_qty);
   if (e.total_qty === '' || !Number.isInteger(qty) || qty < 1) errors.total_qty = 'Total quantity must be a whole number of at least 1.';
   const rate = Number(e.daily_rate);
   if (e.daily_rate === '' || !Number.isFinite(rate) || rate < 0) errors.daily_rate = 'Daily rate must be a number of 0 or more (no negative money).';
-  const dep = Number(e.deposit_per_unit);
-  if (e.deposit_per_unit === '' || !Number.isFinite(dep) || dep < 0) errors.deposit_per_unit = 'Deposit must be a number of 0 or more (no negative money).';
   return {
     errors,
-    row: { name: e.name, category: cat, total_qty: qty, daily_rate: rate, deposit_per_unit: dep, condition_notes: e.condition_notes || null },
+    row: { name: e.name, name_ar: e.name_ar || null, category: cat, total_qty: qty, daily_rate: rate, condition_notes: e.condition_notes || null },
   };
 }
 
@@ -84,7 +86,7 @@ router.get('/import', managerOnly, (req, res) => {
 router.get('/import/template.csv', managerOnly, (req, res) => {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', 'attachment; filename="equipment-import-template.csv"');
-  res.send(toCsv(IMPORT_HEADERS, [['Gold Charger Plate', 'Tables', '300', '3', '10', 'Set of 1'], ['Fog Machine 1500W', 'Lighting', '4', '250', '600', '']]));
+  res.send(toCsv(IMPORT_HEADERS, [['Gold Charger Plate', 'صحن تقديم ذهبي', 'Tables', '300', '3', 'Set of 1'], ['Fog Machine 1500W', 'جهاز ضباب 1500 واط', 'Lighting', '4', '250', '']]));
 });
 
 router.post('/import', managerOnly, upload.single('file'), ah(async (req, res) => {
@@ -97,7 +99,7 @@ router.post('/import', managerOnly, upload.single('file'), ah(async (req, res) =
   } catch (err) {
     return render(422, { error: L('Could not read the file as CSV: {msg}', { msg: err.message }) });
   }
-  const missing = records.length ? IMPORT_HEADERS.slice(0, 5).filter((h) => !(h in records[0])) : [];
+  const missing = records.length ? REQUIRED_HEADERS.filter((h) => !(h in records[0])) : [];
   if (!records.length) return render(422, { error: 'The file has no data rows.' });
   if (missing.length) return render(422, { error: L('Missing required column(s): {cols}. Expected header: {header}', { cols: missing.join(', '), header: IMPORT_HEADERS.join(',') }) });
 

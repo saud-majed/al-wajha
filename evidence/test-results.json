@@ -1,0 +1,210 @@
+{
+  "base": "http://localhost:3000",
+  "date": "2026-12-09",
+  "database": "better-sqlite3",
+  "results": [
+    {
+      "id": "TC-00",
+      "area": "Seeded accounts can sign in",
+      "pass": true,
+      "actual": [
+        "✔ instructor → 302 redirect to /dashboard",
+        "✔ manager → 302 redirect to /dashboard",
+        "✔ staff → 302 redirect to /bookings"
+      ]
+    },
+    {
+      "id": "TC-01",
+      "area": "Main event chain: confirm booking (30% deposit)",
+      "pass": true,
+      "actual": [
+        "✔ preview: subtotal SAR 1,550.00, VAT SAR 232.50, total SAR 1,782.50, deposit SAR 470.00",
+        "✔ confirm → redirect to /bookings/19 (BK-0019)",
+        "✔ status Confirmed",
+        "✔ 2 booking items saved",
+        "✔ invoice total 1782.5, deposit 470, Unpaid, deposit Held",
+        "✔ 2 Pending tasks: Delivery & setup 2026-12-29, Pickup 2026-12-30",
+        "✔ 1 Queued WhatsApp message in Arabic, starts with BK-0019, total 1,782.50 ر.س, deposit 470.00 ر.س"
+      ]
+    },
+    {
+      "id": "TC-02",
+      "area": "Dashboard reacts immediately",
+      "pass": true,
+      "actual": [
+        "✔ Revenue this month +1782 (invoice 1,782.50; tile shows whole riyals)",
+        "✔ Outstanding +1783",
+        "✔ Active bookings +1",
+        "✔ Pending tasks +2",
+        "✔ Deposits held +470",
+        "✔ BK-0019 listed under Latest bookings"
+      ]
+    },
+    {
+      "id": "TC-03",
+      "area": "Availability conflict is rejected",
+      "pass": true,
+      "actual": [
+        "✔ HTTP 422",
+        "✔ shows \"Booking rejected … Nothing was saved.\"",
+        "✔ shows \"Not enough units of Banquet Chair (Gold Chiavari): requested 100, only 20 available\"",
+        "✔ entered values kept",
+        "✔ no booking, invoice, task or notification rows added"
+      ]
+    },
+    {
+      "id": "TC-04",
+      "area": "Return chain: damage → deposit Deducted (staff)",
+      "pass": true,
+      "actual": [
+        "✔ staff POST → booking page with \"Marked Returned\" flash",
+        "✔ status Returned",
+        "✔ Pickup task Done",
+        "✔ damage 500, total 21045 → 21545, paid 10522.5 → 11022.5, deposit Deducted",
+        "✔ Arabic notification states damage 500.00 ر.س and the deposit refund",
+        "✔ equipment for those dates released (availability recalculated from Confirmed/Out bookings only)"
+      ]
+    },
+    {
+      "id": "TC-05",
+      "area": "Return without damage → Refunded; pay; Close",
+      "pass": true,
+      "actual": [
+        "✔ deposit Refunded; message says refunded in full",
+        "✔ Close button disabled while a balance is due",
+        "✔ server also refuses Close while unpaid",
+        "✔ payment of 24219 → Paid",
+        "✔ Close → status Closed"
+      ]
+    },
+    {
+      "id": "TC-06",
+      "area": "Staff role: menu and blocked URLs (403)",
+      "pass": true,
+      "actual": [
+        "✔ menu has no Dashboard, Invoices, Exports or Users",
+        "✔ all 403: /dashboard 403, /invoices 403, /invoices/1 403, /exports 403, /exports/invoices.csv 403, /users 403, /equipment/new 403, /equipment/1/edit 403, /equipment/import 403",
+        "✔ POST /invoices/1/payments as staff → 403"
+      ]
+    },
+    {
+      "id": "TC-07",
+      "area": "Logistics Delivered → Out; WhatsApp send",
+      "pass": true,
+      "actual": [
+        "✔ BK-0012 status Out",
+        "✔ Delivery task Done",
+        "✔ newest notification is the delivery message for BK-0012",
+        "✔ redirect to https://wa.me/966501147790?text=BK-0012%…",
+        "✔ message status Sent"
+      ]
+    },
+    {
+      "id": "TC-08",
+      "area": "CSV export (Excel, Arabic)",
+      "pass": true,
+      "actual": [
+        "✔ invoices.csv: 200, UTF-8 BOM, 19 rows",
+        "✔ Arabic names and +966 phones present",
+        "✔ bookings.csv: 200, UTF-8 BOM, 19 rows",
+        "✔ bookings.csv has Arabic item names",
+        "✔ utilization.csv: 200, UTF-8 BOM, 15 rows",
+        "✔ equipment.csv: 200, UTF-8 BOM, 15 rows",
+        "✔ equipment.csv header = import header"
+      ]
+    },
+    {
+      "id": "TC-09",
+      "area": "CSV import with bad rows",
+      "pass": true,
+      "actual": [
+        "✔ 6 rows read, 3 added, 3 rejected",
+        "✔ reasons: negative quantity (line 5), duplicate name (line 6), unknown category (line 7)",
+        "✔ imported row keeps its Arabic name (name_ar)"
+      ]
+    },
+    {
+      "id": "TC-10",
+      "area": "Form validation",
+      "pass": true,
+      "actual": [
+        "✔ (a) customer: 4 field errors, typed values kept",
+        "✔ (b) booking: past start date + no items",
+        "✔ (c) overpayment refused, nothing saved",
+        "✔ (d) negative daily rate refused"
+      ]
+    },
+    {
+      "id": "TC-11",
+      "area": "Deposit = 30% of subtotal, rounded to 10 SAR",
+      "pass": true,
+      "actual": [
+        "✔ all 19 invoices follow the rule (0 mismatches)",
+        "✔ rounding: subtotal 35 → 10.5 → deposit SAR 10.00",
+        "✔ rounding: subtotal 175 → 52.5 → deposit SAR 50.00",
+        "✔ no per-unit deposit field left in the UI"
+      ]
+    },
+    {
+      "id": "TC-12",
+      "area": "Arabic equipment names in Arabic mode",
+      "pass": true,
+      "actual": [
+        "✔ AR /equipment shows \"كرسي حفلات شيافاري ذهبي\"",
+        "✔ AR /bookings/new shows \"طاولة حفلات دائرية (10 أشخاص)\"",
+        "✔ AR /invoices/19 shows \"كرسي حفلات شيافاري ذهبي\"",
+        "✔ AR /dashboard shows \"كرسي\"",
+        "✔ EN /bookings/new shows English names only"
+      ]
+    },
+    {
+      "id": "TC-13",
+      "area": "WhatsApp messages in the customer's language",
+      "pass": true,
+      "actual": [
+        "✔ Arabic customer: Arabic confirmation, booking number first, Arabic item names",
+        "✔ English customer: English text, total SAR 138.00",
+        "✔ cancellation message in English",
+        "✔ all 61 messages start with the booking number (42 Arabic)"
+      ]
+    },
+    {
+      "id": "TC-14",
+      "area": "Staff booking page hides money",
+      "pass": true,
+      "actual": [
+        "✔ shows \"Invoice created\" + status Unpaid",
+        "✔ no SAR amount anywhere on the page (items, invoice, payments, deposit, WhatsApp text)",
+        "✔ no payment form",
+        "✔ manager still sees total and deposit"
+      ]
+    },
+    {
+      "id": "TC-15",
+      "area": "Logistics staff dropdown = active users",
+      "pass": true,
+      "actual": [
+        "✔ assigned staff is a dropdown, not free text",
+        "✔ options: Course Instructor, Faisal (Driver), Majed (Warehouse Staff), Saad Al-Wajha (Manager)",
+        "✔ server refuses an inactive user",
+        "✔ active user saved",
+        "✔ deactivated user \"ahmed\" cannot sign in (HTTP 403)"
+      ]
+    },
+    {
+      "id": "TC-16",
+      "area": "Auto refresh, KPI fit and screenshots (browser)",
+      "pass": true,
+      "actual": [
+        "✔ KPI tiles 1440px EN: one line, no overflow, no halalas (SAR 242,236 @28px · SAR 187,832 @28px · SAR 63,200 @28px)",
+        "✔ KPI tiles 1440px AR: one line, no overflow, no halalas (242,236 ر.س @28px · 187,832 ر.س @28px · 63,200 ر.س @28px)",
+        "✔ KPI tiles 1280px EN: one line, no overflow, no halalas (SAR 242,236 @23.63px · SAR 187,832 @23.63px · SAR 63,200 @23.63px)",
+        "✔ KPI tiles 1280px AR: one line, no overflow, no halalas (242,236 ر.س @23.63px · 187,832 ر.س @23.63px · 63,200 ر.س @23.63px)",
+        "✔ New booking: changing the dates refreshed availability and price automatically (subtotal SAR 1,550.00, deposit SAR 470.00) with no button click",
+        "✔ New booking: quantities kept after the automatic refresh",
+        "✔ Staff booking page: \"Invoice created\" + status, no amounts",
+        "✔ Staff opening /invoices → HTTP 403"
+      ]
+    }
+  ]
+}

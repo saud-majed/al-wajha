@@ -14,14 +14,25 @@ router.get('/', ah(async (req, res) => {
     .select('t.*', 'b.event_location', 'b.status as booking_status', 'c.name as customer_name', 'c.phone')
     .orderBy([{ column: 't.scheduled_date', order: status === 'Pending' ? 'asc' : 'desc' }, { column: 't.id' }]);
   if (status) q = q.where('t.status', status);
-  const staff = await db('users').select('full_name').orderBy('full_name');
+  const staff = await activeStaff();
   res.render('logistics/index', { title: 'Logistics', tasks: await q, status, statuses: TASK_STATUSES, staff });
 }));
 
-router.post('/:id/assign', ah(async (req, res) => {
-  const name = String(req.body.assigned_staff || '').trim().slice(0, 100);
-  await db('logistics_tasks').where({ id: Number(req.params.id) }).update({ assigned_staff: name || null });
-  req.flash('success', 'Task assignment saved.');
+// Tasks can only be assigned to active user accounts (dropdown in the view, re-checked here).
+function activeStaff() {
+  return db('users').where({ active: true }).select('id', 'full_name', 'role').orderBy('full_name');
+}
+
+router.post('/:id/assign', ah(async (req, res, next) => {
+  const task = await db('logistics_tasks').where({ id: Number(req.params.id) }).first();
+  if (!task) return next();
+  const name = String(req.body.assigned_staff || '').trim();
+  if (name && !(await activeStaff()).some((u) => u.full_name === name)) {
+    req.flash('error', 'Choose a staff member from the list of active users.');
+  } else {
+    await db('logistics_tasks').where({ id: task.id }).update({ assigned_staff: name || null });
+    req.flash('success', 'Task assignment saved.');
+  }
   res.redirect(req.get('Referer') && req.get('Referer').includes('/logistics') ? req.get('Referer') : '/logistics');
 }));
 

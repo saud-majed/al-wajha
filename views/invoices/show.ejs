@@ -16,7 +16,7 @@
       </div>
       <div class="card-head"><h2><%- icon('equipment') %><%= t('Lines') %></h2></div>
       <div class="table-wrap"><table><thead><tr><th><%= t('Item') %></th><th class="num"><%= t('Qty') %></th><th class="num"><%= t('Days') %></th><th class="num"><%= t('Rate') %></th><th class="num"><%= t('Line total') %></th></tr></thead><tbody>
-      <% items.forEach((i) => { %><tr><td><%= i.name %></td><td class="num"><%= i.qty %></td><td class="num"><%= i.days %></td><td class="num"><%= money(i.daily_rate) %></td><td class="num"><%= money(i.line_total) %></td></tr><% }) %>
+      <% items.forEach((i) => { %><tr><td><%= eqName(i) %></td><td class="num"><%= i.qty %></td><td class="num"><%= i.days %></td><td class="num"><%= money(i.daily_rate) %></td><td class="num"><%= money(i.line_total) %></td></tr><% }) %>
       </tbody></table></div>
     </div>
     <div class="card">

@@ -10,7 +10,8 @@ const router = express.Router();
 router.use(managerOnly);
 
 async function render(res, status, values = {}, errors = {}) {
-  const users = await db('users').select('id', 'username', 'full_name', 'role', 'created_at').orderBy('id');
+  const users = (await db('users').select('id', 'username', 'full_name', 'role', 'active', 'created_at').orderBy('id'))
+    .map((u) => ({ ...u, active: Boolean(u.active) }));
   res.status(status).render('users/index', { title: 'Users', users, values, errors });
 }
 
@@ -32,6 +33,19 @@ router.post('/', ah(async (req, res) => {
   if (Object.keys(errors).length) return render(res, 422, v, errors);
   await insertId(db, 'users', { ...v, password_hash: await bcrypt.hash(password, 10), created_at: nowStamp() });
   req.flash('success', L('User "{user}" ({role}) created.', { user: v.username, role: L(v.role) }));
+  return res.redirect('/users');
+}));
+
+// Activate / deactivate an account. Inactive users cannot sign in and are not offered for logistics tasks.
+router.post('/:id/toggle', ah(async (req, res, next) => {
+  const u = await db('users').where({ id: Number(req.params.id) }).first();
+  if (!u) return next();
+  if (u.id === req.session.user.id) {
+    req.flash('error', 'You cannot deactivate your own account.');
+  } else {
+    await db('users').where({ id: u.id }).update({ active: !u.active });
+    req.flash('success', u.active ? L('User "{user}" deactivated.', { user: u.username }) : L('User "{user}" activated.', { user: u.username }));
+  }
   return res.redirect('/users');
 }));
 

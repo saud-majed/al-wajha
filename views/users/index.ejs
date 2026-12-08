@@ -4,8 +4,10 @@
   <div>
     <div class="card">
       <div class="card-head"><h2><%- icon('users') %><%= t('Accounts') %></h2></div>
-      <div class="table-wrap"><table><thead><tr><th><%= t('Username') %></th><th><%= t('Full name') %></th><th><%= t('Role') %></th><th><%= t('Created') %></th></tr></thead><tbody>
-      <% users.forEach((u) => { %><tr><td dir="ltr" style="text-align:start"><%= u.username %></td><td><%= u.full_name %></td><td><%- badge(u.role) %></td><td class="small"><%= fmtDate(u.created_at) %></td></tr><% }) %>
+      <div class="table-wrap"><table><thead><tr><th><%= t('Username') %></th><th><%= t('Full name') %></th><th><%= t('Role') %></th><th><%= t('Status') %></th><th><%= t('Created') %></th><th></th></tr></thead><tbody>
+      <% users.forEach((u) => { %><tr<%- u.active ? '' : ' class="muted"' %>><td dir="ltr" style="text-align:start"><%= u.username %></td><td><%= u.full_name %></td><td><%- badge(u.role) %></td>
+        <td><%- u.active ? badge('Active') : badge('Inactive') %></td><td class="small"><%= fmtDate(u.created_at) %></td>
+        <td><% if (u.id !== currentUser.id) { %><form method="post" action="/users/<%= u.id %>/toggle"><button class="btn secondary small" type="submit"><%= u.active ? t('Deactivate') : t('Activate') %></button></form><% } %></td></tr><% }) %>
       </tbody></table></div>
     </div>
     <div class="card">

@@ -16,7 +16,16 @@
       <div><% field('phone', 'Mobile phone * (05XXXXXXXX)', 'tel', 'placeholder="0551234567" maxlength="12" required') %></div>
       <div><% field('email', 'Email *', 'email', 'required') %></div>
     </div>
-    <% field('city', 'City *', 'text', 'dir="auto" required') %>
+    <div class="form-row">
+      <div><% field('city', 'City *', 'text', 'dir="auto" required') %></div>
+      <div>
+        <label for="preferred_language"><%= t('WhatsApp language') %></label>
+        <select id="preferred_language" name="preferred_language">
+          <option value="ar" <%= c.preferred_language !== 'en' ? 'selected' : '' %>>العربية (Arabic)</option>
+          <option value="en" <%= c.preferred_language === 'en' ? 'selected' : '' %>>English</option>
+        </select>
+      </div>
+    </div>
     <div class="actions" style="margin-top:16px">
       <button class="btn" type="submit"><%- icon('check') %><%= t('Save customer') %></button>
       <a class="btn secondary" href="<%= c.id ? '/customers/' + c.id : '/customers' %>"><%= t('Cancel') %></a>

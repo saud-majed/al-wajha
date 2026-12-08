@@ -2,11 +2,18 @@
 // Every function here runs inside ONE database transaction: if any step fails, nothing is saved.
 // The web routes AND the seed script call these same functions, so demo data is always consistent.
 const { today, nowStamp, isValidDate, daysInclusive } = require('../utils/dates');
-const { round2, money, bookingNo, invoiceNo, fmtDate } = require('../utils/format');
+const { round2, invoiceNo } = require('../utils/format');
 const { availabilityFor } = require('./availability');
 const { L, en } = require('../i18n');
+const msg = require('./messages');
 
 const VAT_RATE = 0.15;
+const DEPOSIT_RATE = 0.30; // refundable deposit = 30% of the booking subtotal ...
+const DEPOSIT_ROUND = 10; // ... rounded to the nearest 10 SAR
+
+function depositFor(subtotal) {
+  return Math.round((Number(subtotal) * DEPOSIT_RATE) / DEPOSIT_ROUND) * DEPOSIT_ROUND;
+}
 const MAX_BOOKING_DAYS = 60;
 const EVENT_TYPES = ['Wedding', 'Conference', 'Exhibition', 'Corporate event', 'Graduation', 'Private party', 'Other'];
 const PAYMENT_METHODS = ['Bank transfer', 'Mada card', 'Cash', 'STC Pay'];
@@ -129,7 +136,7 @@ async function confirmBooking(db, input, opts = {}) {
       if (!e) itemErrors[`item_${it.equipment_id}`] = 'Unknown equipment item.';
       else if (it.qty > e.available) {
         itemErrors[`item_${e.id}`] = L('Not enough units of "{name}": requested {req}, only {avail} available from {start} to {end}.', {
-          name: e.name, req: it.qty, avail: e.available, start, end,
+          name: { en: e.name, ar: e.name_ar }, req: it.qty, avail: e.available, start, end,
         });
       }
     }
@@ -152,24 +159,21 @@ async function confirmBooking(db, input, opts = {}) {
     });
 
     let subtotal = 0;
-    let deposit = 0;
     const lines = [];
     for (const it of items) {
       const e = byId.get(it.equipment_id);
       const rate = Number(e.daily_rate);
-      const dep = Number(e.deposit_per_unit);
       const lineTotal = round2(it.qty * rate * days);
       subtotal += lineTotal;
-      deposit += it.qty * dep;
-      lines.push(`${it.qty} x ${e.name}`);
+      lines.push({ qty: it.qty, name: e.name, name_ar: e.name_ar });
       await trx('booking_items').insert({
-        booking_id: bookingId, equipment_id: e.id, qty: it.qty, days, daily_rate: rate, deposit_per_unit: dep, line_total: lineTotal,
+        booking_id: bookingId, equipment_id: e.id, qty: it.qty, days, daily_rate: rate, line_total: lineTotal,
       });
     }
 
-    // (c) Invoice
+    // (c) Invoice: subtotal + 15% VAT; refundable deposit = 30% of subtotal, rounded to 10 SAR
     subtotal = round2(subtotal);
-    deposit = round2(deposit);
+    const deposit = depositFor(subtotal);
     const vat = round2(subtotal * VAT_RATE);
     const total = round2(subtotal + vat);
     const invoiceId = await insertId(trx, 'invoices', {
@@ -192,16 +196,11 @@ async function confirmBooking(db, input, opts = {}) {
       { booking_id: bookingId, type: TASK_PICKUP, scheduled_date: end, assigned_staff: opts.pickupStaff || null, status: 'Pending', created_at: now },
     ]);
 
-    // (e) Customer notification
-    const message = [
-      `Hello ${customer.name}, your booking ${bookingNo(bookingId)} with Al-Wajha Event Rentals is CONFIRMED.`,
-      `Event: ${input.event_type} at ${String(input.event_location).trim()}`,
-      `Dates: ${fmtDate(start)} to ${fmtDate(end)} (${days} day${days > 1 ? 's' : ''})`,
-      `Items: ${lines.join(', ')}`,
-      `Invoice ${invoiceNo(invoiceId)}: total ${money(total)} (incl. 15% VAT)`,
-      `Refundable deposit: ${money(deposit)}`,
-      `Delivery & setup on ${fmtDate(start)}, pickup on ${fmtDate(end)}. Thank you!`,
-    ].join('\n');
+    // (e) Customer notification, in the customer's preferred language
+    const message = msg.confirmation(msg.langOf(customer), {
+      bookingId, invoiceId, customerName: customer.name, eventType: input.event_type, location: String(input.event_location).trim(),
+      start, end, days, lines, total, deposit,
+    });
     await notify(trx, { customer_id: customer.id, booking_id: bookingId, message, now });
 
     return bookingId;
@@ -212,7 +211,7 @@ async function loadBooking(trx, id) {
   const b = await trx('bookings as b')
     .join('customers as c', 'c.id', 'b.customer_id')
     .where('b.id', Number(id))
-    .select('b.*', 'c.name as customer_name')
+    .select('b.*', 'c.name as customer_name', 'c.preferred_language')
     .first();
   if (!b) throw new ChainError('Booking not found.');
   return b;
@@ -230,7 +229,7 @@ async function markOut(db, bookingId, opts = {}) {
       customer_id: b.customer_id,
       booking_id: b.id,
       now,
-      message: `Hello ${b.customer_name}, the equipment for booking ${bookingNo(b.id)} has been delivered and set up at ${b.event_location}. Pickup is scheduled for ${fmtDate(b.end_date)}. Enjoy your event!`,
+      message: msg.delivered(msg.langOf(b), { bookingId: b.id, customerName: b.customer_name, location: b.event_location, end: b.end_date }),
     });
   });
 }
@@ -262,7 +261,7 @@ async function markReturned(db, bookingId, { damage_amount = 0, damage_note = ''
     let message;
     if (dmg === 0) {
       await trx('invoices').where({ id: inv.id }).update({ deposit_status: 'Refunded' });
-      message = `Hello ${b.customer_name}, all equipment for booking ${bookingNo(b.id)} was returned in good condition. Your deposit of ${money(deposit)} will be refunded in full. Thank you for choosing Al-Wajha Event Rentals!`;
+      message = msg.returned(msg.langOf(b), { bookingId: b.id, customerName: b.customer_name, damage: 0, deposit });
     } else {
       const fromDeposit = round2(Math.min(dmg, deposit));
       const newTotal = round2(Number(inv.total) + dmg);
@@ -279,7 +278,9 @@ async function markReturned(db, bookingId, { damage_amount = 0, damage_note = ''
       }
       const refund = round2(deposit - fromDeposit);
       const balance = round2(newTotal - newPaid);
-      message = `Hello ${b.customer_name}, the equipment for booking ${bookingNo(b.id)} has been returned. A damage charge of ${money(dmg)}${note ? ` (${note})` : ''} was added to invoice ${invoiceNo(inv.id)} and ${money(fromDeposit)} was deducted from your deposit. Deposit refund: ${money(refund)}. Remaining balance: ${money(balance)}.`;
+      message = msg.returned(msg.langOf(b), {
+        bookingId: b.id, invoiceId: inv.id, customerName: b.customer_name, damage: dmg, note, fromDeposit, refund, balance, deposit,
+      });
     }
     await notify(trx, { customer_id: b.customer_id, booking_id: b.id, message, now });
   });
@@ -300,7 +301,7 @@ async function cancelBooking(db, bookingId, opts = {}) {
       customer_id: b.customer_id,
       booking_id: b.id,
       now,
-      message: `Hello ${b.customer_name}, your booking ${bookingNo(b.id)} (${fmtDate(b.start_date)} to ${fmtDate(b.end_date)}) has been cancelled and the reserved equipment released.${paid > 0 ? ` Our accounts team will contact you about the ${money(paid)} already paid.` : ''} We hope to serve you again.`,
+      message: msg.cancelled(msg.langOf(b), { bookingId: b.id, customerName: b.customer_name, start: b.start_date, end: b.end_date, paid }),
     });
   });
 }
@@ -329,7 +330,9 @@ async function recordPayment(db, invoiceId, { amount, method, note } = {}, opts 
       customer_id: b.customer_id,
       booking_id: b.id,
       now,
-      message: `Hello ${b.customer_name}, we received your payment of ${money(amt)} (${method}) for invoice ${invoiceNo(inv.id)}, booking ${bookingNo(b.id)}. Remaining balance: ${money(round2(Number(inv.total) - newPaid))}. Thank you!`,
+      message: msg.payment(msg.langOf(b), {
+        bookingId: b.id, invoiceId: inv.id, customerName: b.customer_name, amount: amt, method, balance: round2(Number(inv.total) - newPaid),
+      }),
     });
     return b.id;
   });
@@ -349,7 +352,7 @@ async function closeBooking(db, bookingId, opts = {}) {
 }
 
 module.exports = {
-  VAT_RATE, EVENT_TYPES, PAYMENT_METHODS, TASK_DELIVERY, TASK_PICKUP, MAX_BOOKING_DAYS,
+  VAT_RATE, DEPOSIT_RATE, depositFor, EVENT_TYPES, PAYMENT_METHODS, TASK_DELIVERY, TASK_PICKUP, MAX_BOOKING_DAYS,
   ValidationError, ChainError, validateBookingInput,
   confirmBooking, markOut, markReturned, cancelBooking, recordPayment, closeBooking, insertId, isPg,
 };

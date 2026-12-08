@@ -52,7 +52,7 @@ async function lowAvailability(db, start, end, threshold = 0.2) {
       if (worst === null || free < worst.free) worst = { date: d, free };
     }
     if (e.total_qty > 0 && worst && worst.free / e.total_qty < threshold) {
-      out.push({ id: e.id, name: e.name, category: e.category, total_qty: e.total_qty, minFree: Math.max(0, worst.free), date: worst.date, freePct: (Math.max(0, worst.free) / e.total_qty) * 100 });
+      out.push({ id: e.id, name: e.name, name_ar: e.name_ar, category: e.category, total_qty: e.total_qty, minFree: Math.max(0, worst.free), date: worst.date, freePct: (Math.max(0, worst.free) / e.total_qty) * 100 });
     }
   }
   return out.sort((a, b) => a.freePct - b.freePct);

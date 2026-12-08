@@ -103,7 +103,11 @@ h3 { font-size: 15px; font-weight: 600; margin: 16px 0 8px; }
 .kpi .label { color: var(--muted); font-size: 14px; font-weight: 700; }
 /* KPI icons: saffron on a saffron-tint circle. */
 .kpi .chip { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-2); color: var(--accent); flex: none; }
-.kpi .value { font-size: 28px; line-height: 32px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+/* KPI numbers stay on one line and shrink with the tile (container units), never wrap. */
+.kpi { container-type: inline-size; }
+.kpi .value { font-size: clamp(17px, 8.5cqi, 28px); line-height: 1.15; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; font-variant-numeric: tabular-nums; }
+.kpi-mid .value { flex: 1 1 auto; }
+.kpi-mid .spark { flex: none; }
 .kpi .sub { color: var(--muted); font-size: 13px; }
 .meter { height: 6px; background: var(--line-2); border-radius: var(--radius-pill); overflow: hidden; }
 .meter > span { display: block; height: 100%; background: var(--brand-2); border-radius: var(--radius-pill); }
@@ -282,8 +286,8 @@ tfoot td { font-weight: 700; background: color-mix(in srgb, var(--bg) 60%, var(-
 .s-out, .s-pending, .s-partially-paid { --c: var(--warn); }
 .s-returned { --c: #6941c6; }
 .s-closed { --c: var(--muted); }
-.s-cancelled, .s-unpaid, .s-deducted { --c: var(--danger); }
-.s-paid, .s-refunded, .s-done, .s-sent { --c: var(--ok); }
+.s-cancelled, .s-unpaid, .s-deducted, .s-inactive { --c: var(--danger); }
+.s-paid, .s-refunded, .s-done, .s-sent, .s-active { --c: var(--ok); }
 .s-manager { --c: var(--accent-text); }
 .s-staff { --c: var(--brand-2); }
 

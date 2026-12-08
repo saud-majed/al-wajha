@@ -23,6 +23,9 @@ router.post('/login', ah(async (req, res) => {
   if (!ok) {
     return res.status(401).render('login', { title: 'Sign in', error: 'Wrong username or password.', username, next });
   }
+  if (!user.active) { // SQLite returns 0/1, PostgreSQL true/false
+    return res.status(403).render('login', { title: 'Sign in', error: 'This account is deactivated. Please contact the manager.', username, next });
+  }
   return req.session.regenerate((err) => {
     if (err) throw err;
     req.session.user = { id: user.id, username: user.username, full_name: user.full_name, role: user.role };

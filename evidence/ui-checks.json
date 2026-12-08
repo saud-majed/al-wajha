@@ -1,0 +1,37 @@
+{
+  "base": "http://localhost:3000",
+  "checks": [
+    {
+      "ok": true,
+      "label": "KPI tiles 1440px EN: one line, no overflow, no halalas (SAR 242,236 @28px · SAR 187,832 @28px · SAR 63,200 @28px)"
+    },
+    {
+      "ok": true,
+      "label": "KPI tiles 1440px AR: one line, no overflow, no halalas (242,236 ر.س @28px · 187,832 ر.س @28px · 63,200 ر.س @28px)"
+    },
+    {
+      "ok": true,
+      "label": "KPI tiles 1280px EN: one line, no overflow, no halalas (SAR 242,236 @23.63px · SAR 187,832 @23.63px · SAR 63,200 @23.63px)"
+    },
+    {
+      "ok": true,
+      "label": "KPI tiles 1280px AR: one line, no overflow, no halalas (242,236 ر.س @23.63px · 187,832 ر.س @23.63px · 63,200 ر.س @23.63px)"
+    },
+    {
+      "ok": true,
+      "label": "New booking: changing the dates refreshed availability and price automatically (subtotal SAR 1,550.00, deposit SAR 470.00) with no button click"
+    },
+    {
+      "ok": true,
+      "label": "New booking: quantities kept after the automatic refresh"
+    },
+    {
+      "ok": true,
+      "label": "Staff booking page: \"Invoice created\" + status, no amounts"
+    },
+    {
+      "ok": true,
+      "label": "Staff opening /invoices → HTTP 403"
+    }
+  ]
+}

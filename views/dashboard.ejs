@@ -49,14 +49,14 @@
   <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Revenue this month') %></span><span class="chip"><%- icon('revenue') %></span></div>
     <div class="kpi-mid">
-      <div class="value kpi-value"><%= money(d.revenueThisMonth) %></div>
+      <div class="value kpi-value"><%= moneyKpi(d.revenueThisMonth) %></div>
       <%- spark(d.last6.map((m) => m.total), t('Revenue – last 6 months')) %>
     </div>
     <div class="sub"><%- deltaChip(d.revenueDelta, true) %></div>
   </article>
   <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Outstanding unpaid') %></span><span class="chip"><%- icon('invoices') %></span></div>
-    <div class="value kpi-value"><%= money(d.outstanding) %></div>
+    <div class="value kpi-value"><%= moneyKpi(d.outstanding) %></div>
     <div class="meter collected" role="img" aria-label="<%= t('{p} of invoiced amounts collected', { p: pct(d.collectionRate) }) %>"><span style="width:<%= Math.min(100, d.collectionRate).toFixed(1) %>%"></span></div>
     <div class="sub"><%= t('{p} of invoiced amounts collected', { p: pct(d.collectionRate) }) %> · <a href="/invoices?status=Unpaid"><%= t('{n} open invoices', { n: d.unpaidCount }) %></a></div>
   </article>
@@ -87,7 +87,7 @@
   </article>
   <article class="kpi">
     <div class="kpi-top"><span class="label"><%= t('Deposits currently held') %></span><span class="chip"><%- icon('shield') %></span></div>
-    <div class="value kpi-value"><%= money(d.depositsHeld) %></div>
+    <div class="value kpi-value"><%= moneyKpi(d.depositsHeld) %></div>
     <div class="sub"><%= t('{n} bookings · refundable to customers', { n: d.depositCount }) %></div>
   </article>
 </section>
@@ -194,7 +194,7 @@
             <li>
               <span class="rank-n"><%= i + 1 %></span>
               <span class="rank-body">
-                <span class="rank-row"><span class="rank-name"><%= e.name %></span><strong class="num"><%= money(e.revenue) %></strong></span>
+                <span class="rank-row"><span class="rank-name"><%= eqName(e) %></span><strong class="num"><%= money(e.revenue) %></strong></span>
                 <span class="rank-bar"><span style="width:<%= (e.revenue / maxTop * 100).toFixed(1) %>%"></span></span>
                 <span class="muted small"><%= t(e.category) %> · <%= t('{n} units rented', { n: num(e.units) }) %></span>
               </span>
@@ -229,7 +229,7 @@
         <tbody>
         <% d.lowStock.forEach((r) => { %>
           <tr>
-            <td><a href="/equipment?from=<%= r.date %>&to=<%= r.date %>"><%= r.name %></a><div class="muted small"><%= t(r.category) %></div></td>
+            <td><a href="/equipment?from=<%= r.date %>&to=<%= r.date %>"><%= eqName(r) %></a><div class="muted small"><%= t(r.category) %></div></td>
             <td class="nowrap"><%= fmtDate(r.date) %></td>
             <td class="num"><span class="low"><%= r.minFree %></span> / <%= r.total_qty %></td>
             <td><div class="meter is-low"><span style="width:<%= Math.max(2, r.freePct).toFixed(1) %>%"></span></div><span class="low-flag"><%- icon('alert') %><%= t('Low') %> · <%= pct(r.freePct) %></span></td>
@@ -280,4 +280,19 @@
     </section>
   </aside>
 </div>
+<script>
+// Safety net for the CSS clamp: if a KPI number is still wider than its box, step the font down until it fits.
+(function () {
+  function fit() {
+    document.querySelectorAll('.kpi .value').forEach(function (el) {
+      el.style.fontSize = '';
+      var size = parseFloat(getComputedStyle(el).fontSize);
+      while (el.scrollWidth > el.clientWidth + 1 && size > 14) { size -= 1; el.style.fontSize = size + 'px'; }
+    });
+  }
+  fit();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+  window.addEventListener('resize', fit);
+})();
+</script>
 <%- include('partials/footer') %>

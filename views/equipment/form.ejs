@@ -3,10 +3,17 @@
 <div class="card" style="max-width:760px">
   <% if (Object.keys(errors).length) { %><div class="flash error"><%- icon('alert') %><div><%= t('Please fix the highlighted fields.') %></div></div><% } %>
   <form method="post" action="<%= action %>" class="stack" novalidate>
-    <div class="<%= errors.name ? 'has-error' : '' %>">
-      <label for="name"><%= t('Name') %> *</label>
-      <input type="text" id="name" name="name" dir="auto" value="<%= e.name || '' %>" required>
-      <% if (errors.name) { %><div class="field-error"><%= t(errors.name) %></div><% } %>
+    <div class="form-row">
+      <div class="<%= errors.name ? 'has-error' : '' %>">
+        <label for="name"><%= t('Name (English)') %> *</label>
+        <input type="text" id="name" name="name" dir="ltr" value="<%= e.name || '' %>" required>
+        <% if (errors.name) { %><div class="field-error"><%= t(errors.name) %></div><% } %>
+      </div>
+      <div class="<%= errors.name_ar ? 'has-error' : '' %>">
+        <label for="name_ar"><%= t('Name (Arabic)') %></label>
+        <input type="text" id="name_ar" name="name_ar" dir="rtl" lang="ar" value="<%= e.name_ar || '' %>">
+        <% if (errors.name_ar) { %><div class="field-error"><%= t(errors.name_ar) %></div><% } %>
+      </div>
     </div>
     <div class="form-row">
       <div class="<%= errors.category ? 'has-error' : '' %>">
@@ -29,11 +36,7 @@
         <input type="number" id="daily_rate" name="daily_rate" min="0" step="0.01" value="<%= e.daily_rate ?? '' %>">
         <% if (errors.daily_rate) { %><div class="field-error"><%= t(errors.daily_rate) %></div><% } %>
       </div>
-      <div class="<%= errors.deposit_per_unit ? 'has-error' : '' %>">
-        <label for="deposit_per_unit"><%= t('Deposit per unit (SAR)') %> *</label>
-        <input type="number" id="deposit_per_unit" name="deposit_per_unit" min="0" step="0.01" value="<%= e.deposit_per_unit ?? '' %>">
-        <% if (errors.deposit_per_unit) { %><div class="field-error"><%= t(errors.deposit_per_unit) %></div><% } %>
-      </div>
+      <div><p class="muted small" style="margin-top:28px"><%= t('Deposit is 30% of the booking subtotal, rounded to the nearest 10 SAR.') %></p></div>
     </div>
     <label for="condition_notes"><%= t('Condition notes') %></label>
     <textarea id="condition_notes" name="condition_notes" rows="2" dir="auto"><%= e.condition_notes || '' %></textarea>

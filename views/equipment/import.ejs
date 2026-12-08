@@ -40,7 +40,7 @@
       <p><code><%= headers.join(',') %></code></p>
       <ul class="small" style="padding-inline-start:18px">
         <li><%= t('category must be one of: {list}', { list: categories.map((c) => t(c)).join(lang === 'ar' ? '، ' : ', ') }) %></li>
-        <li><%= t('total_qty is a whole number ≥ 1; daily_rate and deposit_per_unit are numbers ≥ 0 (SAR)') %></li>
+        <li><%= t('total_qty is a whole number ≥ 1; daily_rate is a number ≥ 0 (SAR); name_ar is optional') %></li>
         <li><%= t('Rows with a name that already exists are rejected.') %></li>
       </ul>
       <a class="btn secondary block" href="/equipment/import/template.csv"><%- icon('exports') %><%= t('Download a template CSV') %></a>

@@ -60,25 +60,24 @@
       <textarea id="notes" name="notes" rows="2" dir="auto"><%= values.notes %></textarea>
     </div>
 
-    <div class="card">
+    <div class="card" id="items">
       <div class="card-head">
         <h2><%- icon('equipment') %><%= t('2. Items & quantities') %></h2>
-        <button class="btn secondary small" type="submit" name="action" value="check"><%- icon('search') %><%= t('Check availability & price') %></button>
+        <button class="btn secondary small" type="submit" name="action" value="check" id="check-btn"><%- icon('search') %><%= t('Check availability & price') %></button>
       </div>
-      <% if (!datesOk) { %><p class="muted small"><%= t('Choose valid dates and press “Check availability” to see free units for those dates.') %></p>
+      <% if (!datesOk) { %><p class="muted small"><%= t('Choose valid dates: availability and prices refresh automatically.') %></p>
       <% } else { %><p class="muted small" style="margin-top:-4px"><%= t('Availability shown for {from} → {to}.', { from: fmtDate(values.start_date), to: fmtDate(values.end_date) }) %></p><% } %>
       <div class="table-wrap"><table>
-        <thead><tr><th><%= t('Item') %></th><th class="num"><%= t('Daily rate') %></th><th class="num"><%= t('Deposit / unit') %></th><th class="num"><%= t('Available') %></th><th><%= t('Quantity') %></th></tr></thead>
+        <thead><tr><th><%= t('Item') %></th><th class="num"><%= t('Daily rate') %></th><th class="num"><%= t('Available') %></th><th><%= t('Quantity') %></th></tr></thead>
         <tbody>
         <% equipment.forEach((e) => { const key = 'item_' + e.id; %>
           <tr>
-            <td><%= e.name %><div class="muted small"><%= t(e.category) %></div></td>
+            <td><%= eqName(e) %><div class="muted small"><%= t(e.category) %></div></td>
             <td class="num"><%= money(e.daily_rate) %></td>
-            <td class="num"><%= money(e.deposit_per_unit) %></td>
             <% const isLow = e.available !== null && e.available < e.total_qty * 0.2; %>
             <td class="num <%= isLow ? 'low' : '' %>"><%= e.available === null ? '–' : e.available + ' / ' + e.total_qty %><% if (isLow) { %><div class="low-flag"><%- icon('alert') %><%= t('Low') %></div><% } %></td>
             <td>
-              <input class="qty <%= errors[key] ? 'invalid' : '' %>" type="number" min="0" step="1" <%- e.available !== null ? 'max="' + e.available + '"' : '' %> name="items[e<%= e.id %>]" value="<%= values.items[e.id] || '' %>" aria-label="<%= t('Quantity') %> – <%= e.name %>">
+              <input class="qty <%= errors[key] ? 'invalid' : '' %>" type="number" min="0" step="1" <%- e.available !== null ? 'max="' + e.available + '"' : '' %> name="items[e<%= e.id %>]" value="<%= values.items[e.id] || '' %>" aria-label="<%= t('Quantity') %> – <%= eqName(e) %>">
               <% if (errors[key]) { %><div class="field-error"><%= t(errors[key]) %></div><% } %>
             </td>
           </tr>
@@ -97,7 +96,7 @@
           <dl>
             <dt><%= t('Subtotal') %></dt><dd><%= money(quote.subtotal) %></dd>
             <dt><%= t('VAT 15%') %></dt><dd><%= money(quote.vat) %></dd>
-            <dt><%= t('Refundable deposit') %></dt><dd><%= money(quote.deposit) %></dd>
+            <dt><%= t('Refundable deposit (30%)') %></dt><dd><%= money(quote.deposit) %></dd>
           </dl>
           <div class="total-row"><span class="muted"><%= t('Total') %></span><strong><%= money(quote.total) %></strong></div>
         </div>
@@ -120,4 +119,21 @@
   </aside>
 </div>
 </form>
+<script>
+// Refresh availability and the price preview as soon as a date changes (same as pressing the check button).
+(function () {
+  var form = document.querySelector('form[action="/bookings"]');
+  var btn = document.getElementById('check-btn');
+  ['start_date', 'end_date'].forEach(function (id) {
+    var el = document.getElementById(id);
+    el.addEventListener('change', function () {
+      if (!el.value) return;
+      var s = document.getElementById('start_date'), e = document.getElementById('end_date');
+      if (id === 'start_date' && e.value && e.value < s.value) e.value = s.value; // keep the range valid
+      form.action = '/bookings#items';
+      if (form.requestSubmit) form.requestSubmit(btn); else btn.click();
+    });
+  });
+})();
+</script>
 <%- include('../partials/footer') %>

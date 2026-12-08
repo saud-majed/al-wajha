@@ -30,7 +30,7 @@
   ];
   const me = currentUser || { full_name: '–', role: 'guest' };
   if (!currentUser) groups.forEach((g) => { g.links = []; });
-  const initials = (me.full_name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
+  const initials = ((me.full_name || '').replace(/[^\p{L}\s]/gu, '').trim() || '?').split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase();
 %>
 <aside class="sidebar" id="sidebar">
   <a class="sb-brand" href="/">

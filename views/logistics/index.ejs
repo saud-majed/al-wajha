@@ -7,7 +7,6 @@
   <a href="/logistics?status=all" class="<%= !status ? 'active' : '' %>"><%= t('All') %></a>
   <span class="muted small push"><%= t('“Delivered” marks the booking Out. Pickup is completed with “Mark returned” (damage check + deposit).') %></span>
 </div>
-<datalist id="staff-list"><% staff.forEach((s) => { %><option value="<%= s.full_name %>"><% }) %><option value="Majed"><option value="Faisal"><option value="Ahmed"></datalist>
 <div class="table-card table-wrap"><table>
   <thead><tr><th><%= t('Date') %></th><th><%= t('Task') %></th><th><%= t('Booking') %></th><th><%= t('Customer / location') %></th><th><%= t('Assigned staff') %></th><th><%= t('Status') %></th><th></th></tr></thead>
   <tbody>
@@ -20,7 +19,12 @@
       <td>
         <% if (tk.status === 'Pending') { %>
         <form method="post" action="/logistics/<%= tk.id %>/assign" class="inline-form">
-          <input type="text" name="assigned_staff" list="staff-list" value="<%= tk.assigned_staff || '' %>" placeholder="<%= t('Unassigned') %>" style="width:140px">
+          <select name="assigned_staff" aria-label="<%= t('Assigned staff') %>" style="width:auto;max-width:210px">
+            <option value=""><%= t('Unassigned') %></option>
+            <% const known = staff.some((s) => s.full_name === tk.assigned_staff); %>
+            <% if (tk.assigned_staff && !known) { %><option value="" selected disabled><%= tk.assigned_staff %> (<%= t('inactive') %>)</option><% } %>
+            <% staff.forEach((s) => { %><option value="<%= s.full_name %>" <%= s.full_name === tk.assigned_staff ? 'selected' : '' %>><%= s.full_name %></option><% }) %>
+          </select>
           <button class="btn secondary small" type="submit"><%= t('Save') %></button>
         </form>
         <% } else { %><%= tk.assigned_staff || '—' %><% } %>
