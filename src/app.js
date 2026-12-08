@@ -22,7 +22,13 @@ function createApp() {
   app.use(express.urlencoded({ extended: true, limit: '1mb' }));
   app.use(express.static(path.join(__dirname, '..', 'public')));
 
-  if (!process.env.SESSION_SECRET) console.warn('[warn] SESSION_SECRET is not set - using an insecure development secret.');
+  // SESSION_SECRET comes from the environment (Replit Secrets). The built-in fallback is for local development only:
+  // a deployed app (NODE_ENV=production or a Replit deployment) refuses to start without a real secret.
+  const isProduction = process.env.NODE_ENV === 'production' || Boolean(process.env.REPLIT_DEPLOYMENT);
+  if (!process.env.SESSION_SECRET) {
+    if (isProduction) throw new Error('SESSION_SECRET is not set. Add it in Replit Secrets (Tools > Secrets) and redeploy.');
+    console.warn('[warn] SESSION_SECRET is not set - using an insecure development secret (local only).');
+  }
   app.use(session({
     name: 'alwajha.sid',
     secret: process.env.SESSION_SECRET || 'dev-only-insecure-secret',

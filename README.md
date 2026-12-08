@@ -95,7 +95,7 @@ Node.js, Express, EJS (server-rendered) and plain CSS. Data goes through Knex: *
 
 ## Run locally
 
-Requirements: Node.js 18+ (tested on Node 26) and npm.
+Requirements: Node.js 20+ (Replit uses Node 20; also tested on Node 26) and npm.
 
 ```bash
 npm install
